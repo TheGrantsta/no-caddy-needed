@@ -376,9 +376,9 @@ export default function Play() {
     const shouldShowSinDetails = hasSinDetails;
 
     // Loads everything entered for a hole (sins, sin details, putting) onto the single hole screen.
-    // Moving forward starts the next hole's Deadly Sins clean; moving back restores what was saved.
-    const loadHoleEntry = (holeNumber: number, roundId: number | null = activeRoundId, { resetSins = false } = {}) => {
-        setDeadlySinsValues(resetSins ? INITIAL_SINS : loadHoleSins(holeNumber, roundId));
+    // A hole with nothing saved starts clean; a hole already saved, in either direction, restores what was saved.
+    const loadHoleEntry = (holeNumber: number, roundId: number | null = activeRoundId) => {
+        setDeadlySinsValues(loadHoleSins(holeNumber, roundId));
         setPuttingFirstPuttError(false);
         setPuttingSecondPuttError(false);
         setPuttingSecondPuttRequiredError(false);
@@ -450,7 +450,7 @@ export default function Play() {
             setCurrentHole(nextHole);
             setCurrentHoleData(loadHoleForScore(nextHole));
             resetForNewHole();
-            loadHoleEntry(nextHole, activeRoundId, { resetSins: true });
+            loadHoleEntry(nextHole, activeRoundId);
         }
     };
 

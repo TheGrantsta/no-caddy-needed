@@ -636,6 +636,8 @@ describe('Play screen', () => {
                 afterEach(() => {
                     mockInsertHoleDeadlySins.mockReset().mockResolvedValue(true);
                     mockGetHoleDeadlySinsForTest.mockReset().mockReturnValue(null);
+                    (getPuttingStatsService as jest.Mock).mockReset().mockReturnValue(null);
+                    (insertPuttingStatsService as jest.Mock).mockReset().mockResolvedValue(true);
                 });
 
                 it('shouldResetDeadlySinsWhenNavigatingForwardToTheNextHole', async () => {
@@ -651,6 +653,46 @@ describe('Play screen', () => {
                     // The Previous button only appears once the round is past hole 1
                     await waitFor(() => expect(getByTestId('previous-hole-button')).toBeTruthy());
                     expect(queryByTestId('7deadly-sins-auto-row-three-putts')).toBeNull();
+                });
+
+                it('shouldKeepTheSavedDeadlySinsWhenNavigatingForwardOntoASavedHole', async () => {
+                    // Remember each hole's putting as well, so a saved hole reads back with its putts
+                    const savedPutting: Record<number, unknown> = {};
+                    (insertPuttingStatsService as jest.Mock).mockImplementation(
+                        (_round: number, hole: number, first: number, second: number, isLong: boolean, gir: boolean, putts: number) => {
+                            savedPutting[hole] = {
+                                Id: hole, RoundId: 1, HoleNumber: hole, FirstPuttDistance: first,
+                                SecondPuttDistance: second, SecondPuttIsLong: isLong ? 1 : 0,
+                                GreenInRegulation: gir ? 1 : 0, PuttCount: putts,
+                            };
+                            return Promise.resolve(true);
+                        },
+                    );
+                    (getPuttingStatsService as jest.Mock).mockImplementation((_round: number, hole: number) => savedPutting[hole] ?? null);
+
+                    const { getByTestId, getByText } = render(<Play />);
+                    await startFullRound(getByTestId);
+
+                    // Holes 1 and 2 each get three putts, which turns the 3-putt sin on and saves it
+                    await enterFirstPuttAndSin(getByTestId);
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+                    await enterFirstPuttAndSin(getByTestId);
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 3')).toBeTruthy());
+
+                    // Back to hole 1, then forward onto hole 2, which is already saved
+                    await act(async () => { fireEvent.press(getByTestId('previous-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+                    await act(async () => { fireEvent.press(getByTestId('previous-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 1')).toBeTruthy());
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+
+                    // Leaving hole 2 again must save its saved 3-putt sin, not an all-clear row
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 3')).toBeTruthy());
+                    expect(mockInsertHoleDeadlySins).toHaveBeenLastCalledWith(1, 2, expect.objectContaining({ threePutts: true }));
                 });
 
                 it('shouldKeepTheSavedDeadlySinsWhenNavigatingBackToAHole', async () => {

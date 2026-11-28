@@ -1,6 +1,8 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import PuttingStatsInput from '../../components/PuttingStatsInput';
+import styles from '../../assets/styles';
 
 jest.mock('@/hooks/useStyles', () => ({
     useStyles: () => require('../../assets/styles').default,
@@ -18,6 +20,26 @@ const baseProps = {
 
 describe('PuttingStatsInput', () => {
     beforeEach(() => jest.clearAllMocks());
+
+    describe('restoring a saved hole', () => {
+        const ACTIVE_OPTION = StyleSheet.flatten(styles.holeScreen.segmentOptionActive);
+
+        it('shouldSelectThreePlusWhenTheSavedCountIsThreeEvenIfTheDistancesWouldSayTwo', () => {
+            const { getByTestId } = render(
+                <PuttingStatsInput {...baseProps} initialFirstPutt={5} initialSecondPutt={2} initialPutts={3} />,
+            );
+
+            expect(StyleSheet.flatten(getByTestId('putts-option-3').props.style)).toEqual(expect.objectContaining(ACTIVE_OPTION));
+        });
+
+        it('shouldDeriveTheCountFromTheDistancesWhenNoSavedCountIsGiven', () => {
+            const { getByTestId } = render(
+                <PuttingStatsInput {...baseProps} initialFirstPutt={5} initialSecondPutt={2} />,
+            );
+
+            expect(StyleSheet.flatten(getByTestId('putts-option-2').props.style)).toEqual(expect.objectContaining(ACTIVE_OPTION));
+        });
+    });
 
     describe('choosing putts', () => {
         it('shouldEmitTwoPuttsWithTheDefaultDistances', () => {

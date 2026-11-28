@@ -14,6 +14,8 @@ type Props = {
     initialFirstPutt?: number;
     initialSecondPutt?: number;
     initialSecondIsLong?: boolean;
+    // The putt count saved for the hole, so a stored 3+ is shown as saved rather than worked out again
+    initialPutts?: PuttCount;
     showFirstPuttError?: boolean;
     onSecondPuttErrorChange?: (hasError: boolean) => void;
 };
@@ -28,11 +30,12 @@ const PuttingStatsInput = ({
     initialFirstPutt,
     initialSecondPutt,
     initialSecondIsLong = false,
+    initialPutts,
     showFirstPuttError = false,
     onSecondPuttErrorChange,
 }: Props) => {
     const [value, setValue] = useState<PuttingEntryValue | null>(() => {
-        const putts = puttCountFor({ firstPutt: initialFirstPutt, secondPutt: initialSecondPutt, threePutts: threePuttSelected });
+        const putts = initialPutts ?? puttCountFor({ firstPutt: initialFirstPutt, secondPutt: initialSecondPutt, threePutts: threePuttSelected });
         if (putts === undefined) return null;
         return {
             putts,

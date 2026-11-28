@@ -713,6 +713,29 @@ describe('Play screen', () => {
                 });
             });
 
+            it('shouldSaveTheHoleOnlyOnceWhenNextIsPressedTwiceBeforeTheSaveFinishes', async () => {
+                let releaseSave: () => void = () => {};
+                mockStartRound.mockResolvedValue(1);
+                mockAddRoundPlayers.mockResolvedValue([1]);
+                mockAddMultiplayerHoleScores.mockImplementation(
+                    () => new Promise<boolean>(resolve => { releaseSave = () => resolve(true); }),
+                );
+
+                const { getByTestId } = render(<Play />);
+                await startFullRound(getByTestId);
+                fireEvent.press(getByTestId('putts-option-1'));
+                choosePuttDistance(getByTestId, 'first-putt-value', '20');
+
+                // Two taps before the first save completes would write the same hole twice
+                fireEvent.press(getByTestId('next-hole-button'));
+                fireEvent.press(getByTestId('next-hole-button'));
+                await act(async () => {
+                    releaseSave();
+                });
+
+                expect(mockAddMultiplayerHoleScores).toHaveBeenCalledTimes(1);
+            });
+
             it('shouldNotAdvanceWhenNextPressedWithoutAFirstPutt', async () => {
                 mockStartRound.mockResolvedValue(1);
                 mockAddRoundPlayers.mockResolvedValue([1]);

@@ -475,7 +475,19 @@ export default function Play() {
         loadHoleEntry(prevHole);
     };
 
+    // A second tap while a hole is still saving would write that hole twice, so it waits for the first to finish
+    const savingHoleRef = useRef(false);
     const handleNextHole = async () => {
+        if (savingHoleRef.current) return;
+        savingHoleRef.current = true;
+        try {
+            await advanceFromCurrentHole();
+        } finally {
+            savingHoleRef.current = false;
+        }
+    };
+
+    const advanceFromCurrentHole = async () => {
         navDirectionRef.current = 'next';
         if (!activeRoundId) return;
 

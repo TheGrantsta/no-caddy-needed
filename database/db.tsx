@@ -479,7 +479,8 @@ export const getDeadlySinsForRound = (roundId: number) => {
 // Sin totals per round, for every round or only the given rounds (filtered in SQL)
 export const getAllDeadlySinsRoundTotals = (roundIds?: number[]) => {
     if (roundIds && roundIds.length === 0) return [];
-    const filter = roundIds ? `WHERE RoundId IN (${roundIds.map(() => '?').join(', ')})` : '';
+    // Rounds still in progress are left out, so an unfinished round never shows up in the sin totals or trend
+    const filter = roundIds ? `AND HoleDeadlySins.RoundId IN (${roundIds.map(() => '?').join(', ')})` : '';
     return getSyncDb().getAllSync<DeadlySinRoundTotalsRow>(`
         SELECT RoundId,
                SUM(ThreePutts) as ThreePutts, SUM(DoubleBogeys) as DoubleBogeys,
@@ -487,7 +488,8 @@ export const getAllDeadlySinsRoundTotals = (roundIds?: number[]) => {
                SUM(DoubleChips) as DoubleChips, SUM(TroubleOffTee) as TroubleOffTee,
                SUM(Penalties) as Penalties,
                SUM(ThreePutts + DoubleBogeys + BogeysPar5 + BogeysInside9Iron + DoubleChips + TroubleOffTee + Penalties) as Total
-        FROM HoleDeadlySins ${filter} GROUP BY RoundId ORDER BY RoundId DESC
+        FROM HoleDeadlySins JOIN Rounds ON Rounds.Id = HoleDeadlySins.RoundId
+        WHERE Rounds.IsCompleted = 1 ${filter} GROUP BY RoundId ORDER BY RoundId DESC
     `, roundIds ?? []);
 };
 

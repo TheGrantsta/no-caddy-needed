@@ -200,6 +200,16 @@ describe('getAllDeadlySinsRoundTotals', () => {
         jest.clearAllMocks();
     });
 
+    it('shouldLeaveOutRoundsThatAreStillInProgress', () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        getAllDeadlySinsRoundTotals();
+
+        const sql = mockGetAllSync.mock.calls[0][0];
+        expect(sql).toContain('JOIN Rounds');
+        expect(sql).toContain('IsCompleted = 1');
+    });
+
     it('queries HoleDeadlySins grouped by RoundId', () => {
         mockGetAllSync.mockReturnValue([]);
 
@@ -438,7 +448,7 @@ describe('getAllDeadlySinsRoundTotals round filter', () => {
         getAllDeadlySinsRoundTotals([4, 5]);
 
         const [sql, params] = mockGetAllSync.mock.calls[0];
-        expect(sql).toMatch(/WHERE RoundId IN \(\?, \?\)/);
+        expect(sql).toMatch(/AND HoleDeadlySins\.RoundId IN \(\?, \?\)/);
         expect(params).toEqual([4, 5]);
     });
 

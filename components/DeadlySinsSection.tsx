@@ -26,7 +26,8 @@ export default function DeadlySinsSection({
     // Read once per change of the rounds, then filtered to the same completed-round set as the putting and proximity sections
     // Refreshes when the set of rounds changes; the read itself takes no inputs
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    const deadlySinsRounds = useMemo(() => getAllDeadlySinsRoundsService(), [filteredRoundIds]);
+    // Only the rounds in the selected filter are read, so the totals and trend match the other sections
+    const deadlySinsRounds = useMemo(() => getAllDeadlySinsRoundsService(filteredRoundIds), [filteredRoundIds]);
     const filteredDeadlySinsRounds = useMemo(
         () => deadlySinsRounds.filter(r => r.RoundId != null && filteredRoundIds.has(r.RoundId as number)),
         [deadlySinsRounds, filteredRoundIds]

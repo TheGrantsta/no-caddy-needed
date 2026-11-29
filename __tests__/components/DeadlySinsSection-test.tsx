@@ -20,6 +20,13 @@ const props = (ids: Set<number>) => ({
 describe('DeadlySinsSection', () => {
     beforeEach(() => jest.clearAllMocks());
 
+    it('shouldReadOnlyTheRoundsInTheSelectedFilter', () => {
+        const ids = new Set([1, 2]);
+        render(<DeadlySinsSection {...props(ids)} />);
+
+        expect(getAllDeadlySinsRoundsService).toHaveBeenCalledWith(ids);
+    });
+
     it('shouldReadTheDeadlySinRoundsOnceAndReuseThemOnRerender', () => {
         const ids = new Set([1]);
         const { rerender } = render(<DeadlySinsSection {...props(ids)} />);

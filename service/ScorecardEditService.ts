@@ -72,18 +72,20 @@ export const saveScorecardEditsService = async (input: {
     const success = await updateScorecardService(roundId, changes, parChanges);
     if (!success) return 'failed';
 
+    // Each later write is checked, and the save stops at the first one that fails rather than reporting success
     if (holeNumber !== null && hole.sins !== null) {
-        await replaceHoleDeadlySinsService(roundId, holeNumber, hole.sins);
+        if (!(await replaceHoleDeadlySinsService(roundId, holeNumber, hole.sins))) return 'failed';
         // Details are stored whenever a sin has them, even if the user has no clubs listed
         if (hasSinDetails(hole.sins)) {
-            await replaceHoleSinDetailsService(roundId, holeNumber, {
+            const detailsSaved = await replaceHoleSinDetailsService(roundId, holeNumber, {
                 troubleOffTeeClub: hole.sinDetails.troubleOffTeeClub,
                 penaltyType: hole.sinDetails.penaltyType,
                 bogeysInside9IronClub: hole.sinDetails.bogeysInside9IronClub,
                 doubleChipsReason: hole.sinDetails.doubleChipsReason,
             });
+            if (!detailsSaved) return 'failed';
         } else if (hole.hadPriorSinDetails) {
-            await deleteHoleSinDetailsService(roundId, holeNumber);
+            if (!(await deleteHoleSinDetailsService(roundId, holeNumber))) return 'failed';
         }
     }
 
@@ -91,11 +93,12 @@ export const saveScorecardEditsService = async (input: {
         const stats = hole.puttingStats;
         // The count chosen on the hole is stored; without one, it is worked out from the distances and the sin
         const putts = stats.putts ?? puttCountFor({ firstPutt: stats.firstPutt, secondPutt: stats.secondPutt, threePutts: hole.sins?.threePutts ?? false });
-        await insertPuttingStatsService(roundId, holeNumber, stats.firstPutt ?? 0, stats.secondPutt ?? 0, stats.secondIsLong, stats.greenInRegulation, putts);
+        const puttingSaved = await insertPuttingStatsService(roundId, holeNumber, stats.firstPutt ?? 0, stats.secondPutt ?? 0, stats.secondIsLong, stats.greenInRegulation, putts);
+        if (!puttingSaved) return 'failed';
     }
 
     if (input.newStartTime) {
-        await updateRoundStartTimeService(roundId, input.newStartTime);
+        if (!(await updateRoundStartTimeService(roundId, input.newStartTime))) return 'failed';
     }
 
     return 'saved';

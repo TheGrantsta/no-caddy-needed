@@ -30,11 +30,11 @@ import {
     addHiddenRecent,
     insertRoundPlayer,
     getRoundPlayers,
-    insertRoundHoleScore,
     getRoundHoleScores,
     updateRoundHoleScore,
     updateRoundHoleParForHole,
     deleteRoundHoleScoresByHole,
+    replaceRoundHoleScores,
     updateRoundTotalScore,
     getAllRoundsWithPlayersAndScores,
     getSettings,
@@ -147,8 +147,8 @@ export type DeadlySinsValues = {
     penalties: boolean;
 };
 
+// One statement replaces the hole's sins, so a failed write cannot leave the hole with nothing saved
 export const insertHoleDeadlySinsService = async (roundId: number, holeNumber: number, sins: DeadlySinsValues): Promise<boolean> => {
-    await deleteHoleDeadlySinsByHole(roundId, holeNumber);
     return insertHoleDeadlySins(roundId, holeNumber, sins);
 };
 
@@ -369,8 +369,8 @@ export const PENALTY_TYPES = ['Out of bounds', 'Water hazard', 'Unplayable lie',
 
 export const DOUBLE_CHIP_REASONS = ['Short sided', 'Chunked', 'Thinned', 'Hero shot', 'Wrong club selection', 'Wrong shot selection', 'Other'] as const;
 
+// One statement replaces the hole's details, so a failed write cannot leave the hole with nothing saved
 export const insertHoleSinDetailsService = async (roundId: number, holeNumber: number, details: HoleSinDetailsInput): Promise<boolean> => {
-    await deleteHoleSinDetailsByHole(roundId, holeNumber);
     return insertHoleSinDetails(roundId, holeNumber, details.troubleOffTeeClub, details.penaltyType, details.bogeysInside9IronClub, details.doubleChipsReason);
 };
 
@@ -607,12 +607,7 @@ export const addMultiplayerHoleScoresService = async (
     holePar: number,
     scores: { playerId: number; playerName: string; score: number }[]
 ): Promise<boolean> => {
-    await deleteRoundHoleScoresByHole(roundId, holeNumber);
-    for (const s of scores) {
-        const success = await insertRoundHoleScore(roundId, s.playerId, holeNumber, holePar, s.score);
-        if (!success) return false;
-    }
-    return true;
+    return replaceRoundHoleScores(roundId, holeNumber, holePar, scores.map(s => ({ playerId: s.playerId, score: s.score })));
 };
 
 export { getRoundPlayers as getRoundPlayersService } from '../database/db';

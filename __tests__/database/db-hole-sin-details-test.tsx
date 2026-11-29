@@ -43,7 +43,7 @@ describe('insertHoleSinDetails', () => {
         await insertHoleSinDetails(1, 1, 'Driver');
 
         const sql = mockPrepareAsync.mock.calls[0][0];
-        expect(sql).toContain('INSERT INTO HoleSinDetails');
+        expect(sql).toContain('INSERT OR REPLACE INTO HoleSinDetails');
     });
 
     it('binds RoundId, HoleNumber, and TroubleOffTeeClub', async () => {

@@ -436,7 +436,7 @@ export const insertHoleDeadlySins = async (
     try {
         const db = await SQLite.openDatabaseAsync(dbName);
         const statement = await db.prepareAsync(
-            'INSERT INTO HoleDeadlySins (RoundId, HoleNumber, ThreePutts, DoubleBogeys, BogeysPar5, BogeysInside9Iron, DoubleChips, TroubleOffTee, Penalties) VALUES ($RoundId, $HoleNumber, $ThreePutts, $DoubleBogeys, $BogeysPar5, $BogeysInside9Iron, $DoubleChips, $TroubleOffTee, $Penalties);'
+            'INSERT OR REPLACE INTO HoleDeadlySins (RoundId, HoleNumber, ThreePutts, DoubleBogeys, BogeysPar5, BogeysInside9Iron, DoubleChips, TroubleOffTee, Penalties) VALUES ($RoundId, $HoleNumber, $ThreePutts, $DoubleBogeys, $BogeysPar5, $BogeysInside9Iron, $DoubleChips, $TroubleOffTee, $Penalties);'
         );
         try {
             await statement.executeAsync({
@@ -550,7 +550,7 @@ export const deletePuttingStatsByHole = async (roundId: number, holeNumber: numb
 };
 
 export const insertHoleSinDetails = async (roundId: number, holeNumber: number, troubleOffTeeClub?: string, penaltyType?: string, bogeysInside9IronClub?: string, doubleChipsReason?: string): Promise<boolean> => {
-    return runStatement('db.insertHoleSinDetails', 'INSERT INTO HoleSinDetails (RoundId, HoleNumber, TroubleOffTeeClub, PenaltyType, BogeysInside9IronClub, DoubleChipsReason) VALUES ($RoundId, $HoleNumber, $TroubleOffTeeClub, $PenaltyType, $BogeysInside9IronClub, $DoubleChipsReason);', { $RoundId: roundId, $HoleNumber: holeNumber, $TroubleOffTeeClub: troubleOffTeeClub ?? null, $PenaltyType: penaltyType ?? null, $BogeysInside9IronClub: bogeysInside9IronClub ?? null, $DoubleChipsReason: doubleChipsReason ?? null });
+    return runStatement('db.insertHoleSinDetails', 'INSERT OR REPLACE INTO HoleSinDetails (RoundId, HoleNumber, TroubleOffTeeClub, PenaltyType, BogeysInside9IronClub, DoubleChipsReason) VALUES ($RoundId, $HoleNumber, $TroubleOffTeeClub, $PenaltyType, $BogeysInside9IronClub, $DoubleChipsReason);', { $RoundId: roundId, $HoleNumber: holeNumber, $TroubleOffTeeClub: troubleOffTeeClub ?? null, $PenaltyType: penaltyType ?? null, $BogeysInside9IronClub: bogeysInside9IronClub ?? null, $DoubleChipsReason: doubleChipsReason ?? null });
 };
 
 export const getHoleSinDetails = (roundId: number, holeNumber: number) => {
@@ -778,6 +778,40 @@ export const getRoundPlayers = (roundId: number) => {
 
 export const insertRoundHoleScore = async (roundId: number, roundPlayerId: number, holeNumber: number, holePar: number, score: number): Promise<boolean> => {
     return runStatement('db.insertRoundHoleScore', 'INSERT INTO RoundHoleScores (RoundId, RoundPlayerId, HoleNumber, HolePar, Score) VALUES ($RoundId, $RoundPlayerId, $HoleNumber, $HolePar, $Score);', { $RoundId: roundId, $RoundPlayerId: roundPlayerId, $HoleNumber: holeNumber, $HolePar: holePar, $Score: score });
+};
+
+// Replaces every player's score for one hole in a single transaction: a failed row rolls the whole hole back,
+// so a hole is never left with some players saved and others missing.
+export const replaceRoundHoleScores = async (
+    roundId: number,
+    holeNumber: number,
+    holePar: number,
+    scores: { playerId: number; score: number }[]
+): Promise<boolean> => {
+    try {
+        const db = await SQLite.openDatabaseAsync(dbName);
+        const run = async (sql: string, params: Record<string, number>) => {
+            const statement = await db.prepareAsync(sql);
+            try {
+                await statement.executeAsync(params);
+            } finally {
+                await statement.finalizeAsync();
+            }
+        };
+        await db.withTransactionAsync(async () => {
+            await run('DELETE FROM RoundHoleScores WHERE RoundId = $RoundId AND HoleNumber = $HoleNumber;', { $RoundId: roundId, $HoleNumber: holeNumber });
+            for (const s of scores) {
+                await run(
+                    'INSERT INTO RoundHoleScores (RoundId, RoundPlayerId, HoleNumber, HolePar, Score) VALUES ($RoundId, $RoundPlayerId, $HoleNumber, $HolePar, $Score);',
+                    { $RoundId: roundId, $RoundPlayerId: s.playerId, $HoleNumber: holeNumber, $HolePar: holePar, $Score: s.score }
+                );
+            }
+        });
+        return true;
+    } catch (e) {
+        void logError('db.replaceRoundHoleScores', e);
+        return false;
+    }
 };
 
 export const deleteRoundHoleScoresByHole = async (roundId: number, holeNumber: number): Promise<boolean> => {

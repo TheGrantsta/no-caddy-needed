@@ -53,7 +53,7 @@ describe('insertHoleDeadlySins', () => {
         await insertHoleDeadlySins(1, 1, allFalse);
 
         const sql = mockPrepareAsync.mock.calls[0][0];
-        expect(sql).toContain('INSERT INTO HoleDeadlySins');
+        expect(sql).toContain('INSERT OR REPLACE INTO HoleDeadlySins');
     });
 
     it('converts boolean true to 1 when executing', async () => {

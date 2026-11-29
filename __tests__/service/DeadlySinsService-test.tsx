@@ -99,13 +99,14 @@ describe('insertHoleDeadlySinsService', () => {
         expect(mockInsertHoleDeadlySins).toHaveBeenCalledWith(5, 9, sins);
     });
 
-    it('callsDeleteHoleDeadlySinsByHoleBeforeInserting', async () => {
+    it('writesTheHoleSinsWithoutDeletingFirst', async () => {
         mockDeleteHoleDeadlySinsByHole.mockResolvedValue(undefined);
         mockInsertHoleDeadlySins.mockResolvedValue(true);
 
         await insertHoleDeadlySinsService(1, 3, allFalseSins);
 
-        expect(mockDeleteHoleDeadlySinsByHole).toHaveBeenCalledWith(1, 3);
+        expect(mockDeleteHoleDeadlySinsByHole).not.toHaveBeenCalled();
+        expect(mockInsertHoleDeadlySins).toHaveBeenCalledWith(1, 3, allFalseSins);
     });
 });
 
@@ -326,10 +327,10 @@ describe('replaceHoleDeadlySinsService', () => {
         mockInsertHoleDeadlySins.mockResolvedValue(true);
     });
 
-    it('deletes existing sins for hole before inserting', async () => {
+    it('writesTheHoleSinsInOneInsertWithoutDeletingFirst', async () => {
         await replaceHoleDeadlySinsService(1, 3, allFalseSins);
 
-        expect(mockDeleteHoleDeadlySinsByHole).toHaveBeenCalledWith(1, 3);
+        expect(mockDeleteHoleDeadlySinsByHole).not.toHaveBeenCalled();
     });
 
     it('inserts new sins after deleting', async () => {
@@ -354,10 +355,10 @@ describe('replaceHoleDeadlySinsService', () => {
         expect(result).toBe(false);
     });
 
-    it('passes correct roundId and holeNumber to both delete and insert', async () => {
+    it('passes correct roundId and holeNumber to the single insert', async () => {
         await replaceHoleDeadlySinsService(42, 9, allFalseSins);
 
-        expect(mockDeleteHoleDeadlySinsByHole).toHaveBeenCalledWith(42, 9);
+        expect(mockDeleteHoleDeadlySinsByHole).not.toHaveBeenCalled();
         expect(mockInsertHoleDeadlySins).toHaveBeenCalledWith(42, 9, allFalseSins);
     });
 });

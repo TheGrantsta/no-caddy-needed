@@ -25,6 +25,7 @@ import {
     getDistinctCourseNames,
     getHolesPlayedForRound,
     deleteRoundHoleScoresByHole,
+    replaceRoundHoleScores,
     updateRoundStartTime,
 } from '../../database/db';
 
@@ -41,6 +42,7 @@ jest.mock('../../database/db', () => ({
     getDistinctCourseNames: jest.fn(),
     getHolesPlayedForRound: jest.fn(),
     deleteRoundHoleScoresByHole: jest.fn(),
+    replaceRoundHoleScores: jest.fn(),
     updateRoundStartTime: jest.fn(),
 }));
 
@@ -52,6 +54,7 @@ const mockGetAllRoundsWithPlayersAndScores = getAllRoundsWithPlayersAndScores as
 const mockInsertRoundPlayer = insertRoundPlayer as jest.Mock;
 const mockGetRoundPlayers = getRoundPlayers as jest.Mock;
 const mockInsertRoundHoleScore = insertRoundHoleScore as jest.Mock;
+const mockReplaceRoundHoleScores = replaceRoundHoleScores as jest.Mock;
 const mockGetRoundHoleScores = getRoundHoleScores as jest.Mock;
 const mockGetDistinctCourseNames = getDistinctCourseNames as jest.Mock;
 const mockGetHolesPlayedForRound = getHolesPlayedForRound as jest.Mock;
@@ -410,8 +413,8 @@ describe('addMultiplayerHoleScoresService', () => {
         jest.clearAllMocks();
     });
 
-    it('inserts scores for all players on a hole', async () => {
-        mockInsertRoundHoleScore.mockResolvedValue(true);
+    it('writesScoresForAllPlayersOnAHoleInOneWrite', async () => {
+        mockReplaceRoundHoleScores.mockResolvedValue(true);
 
         const scores = [
             { playerId: 1, playerName: 'You', score: 4 },
@@ -420,14 +423,16 @@ describe('addMultiplayerHoleScoresService', () => {
 
         const result = await addMultiplayerHoleScoresService(42, 1, 4, scores);
 
-        expect(mockInsertRoundHoleScore).toHaveBeenCalledTimes(2);
-        expect(mockInsertRoundHoleScore).toHaveBeenCalledWith(42, 1, 1, 4, 4);
-        expect(mockInsertRoundHoleScore).toHaveBeenCalledWith(42, 2, 1, 4, 5);
+        expect(mockReplaceRoundHoleScores).toHaveBeenCalledTimes(1);
+        expect(mockReplaceRoundHoleScores).toHaveBeenCalledWith(42, 1, 4, [
+            { playerId: 1, score: 4 },
+            { playerId: 2, score: 5 },
+        ]);
         expect(result).toBe(true);
     });
 
-    it('returns false when any insert fails', async () => {
-        mockInsertRoundHoleScore.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    it('returnsFalseWhenTheHoleWriteFails', async () => {
+        mockReplaceRoundHoleScores.mockResolvedValue(false);
 
         const scores = [
             { playerId: 1, playerName: 'You', score: 4 },
@@ -439,28 +444,27 @@ describe('addMultiplayerHoleScoresService', () => {
         expect(result).toBe(false);
     });
 
-    it('handles single player score', async () => {
-        mockInsertRoundHoleScore.mockResolvedValue(true);
-        mockDeleteRoundHoleScoresByHole.mockResolvedValue(true);
+    it('handlesASinglePlayerScore', async () => {
+        mockReplaceRoundHoleScores.mockResolvedValue(true);
 
         const scores = [{ playerId: 1, playerName: 'You', score: 3 }];
 
         const result = await addMultiplayerHoleScoresService(42, 5, 3, scores);
 
-        expect(mockInsertRoundHoleScore).toHaveBeenCalledWith(42, 1, 5, 3, 3);
+        expect(mockReplaceRoundHoleScores).toHaveBeenCalledWith(42, 5, 3, [{ playerId: 1, score: 3 }]);
         expect(result).toBe(true);
     });
 
-    it('deletes existing hole scores before inserting to prevent duplicates', async () => {
-        mockDeleteRoundHoleScoresByHole.mockResolvedValue(true);
-        mockInsertRoundHoleScore.mockResolvedValue(true);
+    it('replacesTheHoleScoresInOneWriteSoAFailedRowLeavesNothingHalfSaved', async () => {
+        mockReplaceRoundHoleScores.mockResolvedValue(true);
 
         const scores = [{ playerId: 1, playerName: 'You', score: 4 }];
 
         await addMultiplayerHoleScoresService(42, 3, 4, scores);
 
-        expect(mockDeleteRoundHoleScoresByHole).toHaveBeenCalledWith(42, 3);
-        expect(mockInsertRoundHoleScore).toHaveBeenCalledWith(42, 1, 3, 4, 4);
+        expect(mockReplaceRoundHoleScores).toHaveBeenCalledWith(42, 3, 4, [{ playerId: 1, score: 4 }]);
+        expect(mockDeleteRoundHoleScoresByHole).not.toHaveBeenCalled();
+        expect(mockInsertRoundHoleScore).not.toHaveBeenCalled();
     });
 });
 

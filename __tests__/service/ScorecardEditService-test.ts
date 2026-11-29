@@ -115,6 +115,59 @@ describe('ScorecardEditService', () => {
             expect(mockUpdateStartTime).not.toHaveBeenCalled();
         });
 
+        it('shouldReturnFailedWhenTheHoleSinsCannotBeSaved', async () => {
+            mockReplaceSins.mockResolvedValue(false);
+
+            const result = await save({ hole: holeEdit({ holeNumber: 3, sins: { ...NO_SINS, threePutts: true } }) });
+
+            expect(result).toBe('failed');
+        });
+
+        it('shouldReturnFailedWhenTheSinDetailsCannotBeSaved', async () => {
+            mockReplaceSinDetails.mockResolvedValue(false);
+
+            const result = await save({
+                hole: holeEdit({
+                    holeNumber: 3,
+                    sins: { ...NO_SINS, troubleOffTee: true },
+                    sinDetails: { troubleOffTeeClub: 'Driver' },
+                }),
+            });
+
+            expect(result).toBe('failed');
+        });
+
+        it('shouldReturnFailedWhenPriorSinDetailsCannotBeDeleted', async () => {
+            mockDeleteSinDetails.mockResolvedValue(false);
+
+            const result = await save({
+                hole: holeEdit({ holeNumber: 3, sins: NO_SINS, hadPriorSinDetails: true }),
+            });
+
+            expect(result).toBe('failed');
+        });
+
+        it('shouldReturnFailedWhenThePuttingCannotBeSaved', async () => {
+            mockInsertPutting.mockResolvedValue(false);
+
+            const result = await save({
+                hole: holeEdit({
+                    holeNumber: 3,
+                    puttingStats: { firstPutt: 20, secondPutt: 3, secondIsLong: false, greenInRegulation: false },
+                }),
+            });
+
+            expect(result).toBe('failed');
+        });
+
+        it('shouldReturnFailedWhenTheStartTimeCannotBeSaved', async () => {
+            mockUpdateStartTime.mockResolvedValue(false);
+
+            const result = await save({ newStartTime: new Date('2026-05-01T09:00:00') });
+
+            expect(result).toBe('failed');
+        });
+
         it('shouldReplaceTheHoleSinsWhenAHoleIsBeingEdited', async () => {
             const sins = { ...NO_SINS, threePutts: true };
 

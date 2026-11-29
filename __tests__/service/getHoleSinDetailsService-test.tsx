@@ -21,11 +21,11 @@ describe('insertHoleSinDetailsService', () => {
         mockInsert.mockResolvedValue(true);
     });
 
-    it('deletes existing row before inserting', async () => {
+    it('writesTheHoleDetailsInOneInsertWithoutDeletingFirst', async () => {
         await insertHoleSinDetailsService(42, 7, { troubleOffTeeClub: 'Driver' });
 
-        expect(mockDelete).toHaveBeenCalledWith(42, 7);
-        expect(mockInsert).toHaveBeenCalled();
+        expect(mockDelete).not.toHaveBeenCalled();
+        expect(mockInsert).toHaveBeenCalledWith(42, 7, 'Driver', undefined, undefined, undefined);
     });
 
     it('passes club name to insert', async () => {
@@ -84,7 +84,7 @@ describe('insertHoleSinDetailsService', () => {
         expect(result).toBe(false);
     });
 
-    it('calls delete first, then insert', async () => {
+    it('runs a single insert and never deletes the hole first', async () => {
         const callOrder: string[] = [];
         mockDelete.mockImplementationOnce(() => {
             callOrder.push('delete');
@@ -96,7 +96,7 @@ describe('insertHoleSinDetailsService', () => {
         });
 
         await insertHoleSinDetailsService(42, 7, { troubleOffTeeClub: 'Driver' });
-        expect(callOrder).toEqual(['delete', 'insert']);
+        expect(callOrder).toEqual(['insert']);
     });
 });
 

@@ -327,19 +327,69 @@ describe('Settings table column migration', () => {
         expect(mockExecSync).toHaveBeenCalledWith('ALTER TABLE Settings DROP COLUMN PreShotRoutineText');
     });
 
-    it('creates lookup indexes on the round and hole columns the stats queries join on', async () => {
+    it('creates the player lookup index on the round column', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        const statements = mockExecSync.mock.calls.map((call: string[]) => call[0]);
+        expect(statements).toContain('CREATE INDEX IF NOT EXISTS idx_RoundPlayers_Round ON RoundPlayers (RoundId);');
+    });
+
+    it('enforces one putting, sin and score row per hole with unique indexes', async () => {
         mockGetAllSync.mockReturnValue([]);
 
         await initialize();
 
         const statements = mockExecSync.mock.calls.map((call: string[]) => call[0]);
         expect(statements).toEqual(expect.arrayContaining([
-            'CREATE INDEX IF NOT EXISTS idx_PuttingStats_RoundHole ON PuttingStats (RoundId, HoleNumber);',
-            'CREATE INDEX IF NOT EXISTS idx_HoleDeadlySins_RoundHole ON HoleDeadlySins (RoundId, HoleNumber);',
-            'CREATE INDEX IF NOT EXISTS idx_HoleSinDetails_RoundHole ON HoleSinDetails (RoundId, HoleNumber);',
-            'CREATE INDEX IF NOT EXISTS idx_RoundHoleScores_RoundHole ON RoundHoleScores (RoundId, HoleNumber);',
-            'CREATE INDEX IF NOT EXISTS idx_RoundPlayers_Round ON RoundPlayers (RoundId);',
+            'CREATE UNIQUE INDEX IF NOT EXISTS uq_PuttingStats_RoundHole ON PuttingStats (RoundId, HoleNumber);',
+            'CREATE UNIQUE INDEX IF NOT EXISTS uq_HoleDeadlySins_RoundHole ON HoleDeadlySins (RoundId, HoleNumber);',
+            'CREATE UNIQUE INDEX IF NOT EXISTS uq_HoleSinDetails_RoundHole ON HoleSinDetails (RoundId, HoleNumber);',
+            'CREATE UNIQUE INDEX IF NOT EXISTS uq_RoundHoleScores_RoundPlayerHole ON RoundHoleScores (RoundId, RoundPlayerId, HoleNumber);',
         ]));
+    });
+
+    it('removes the old non-unique hole indexes so the unique ones can take their place', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        const statements = mockExecSync.mock.calls.map((call: string[]) => call[0]);
+        expect(statements).toEqual(expect.arrayContaining([
+            'DROP INDEX IF EXISTS idx_PuttingStats_RoundHole;',
+            'DROP INDEX IF EXISTS idx_HoleDeadlySins_RoundHole;',
+            'DROP INDEX IF EXISTS idx_HoleSinDetails_RoundHole;',
+            'DROP INDEX IF EXISTS idx_RoundHoleScores_RoundHole;',
+        ]));
+    });
+
+    it('keeps the newest row for each hole before a unique index is created, so existing duplicates do not block it', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        const statements = mockExecSync.mock.calls.map((call: string[]) => call[0]);
+        const dedupeAt = statements.indexOf('DELETE FROM PuttingStats WHERE Id NOT IN (SELECT MAX(Id) FROM PuttingStats GROUP BY RoundId, HoleNumber);');
+        const indexAt = statements.findIndex((sql: string) => sql.includes('CREATE UNIQUE INDEX IF NOT EXISTS uq_PuttingStats_RoundHole'));
+        expect(dedupeAt).toBeGreaterThanOrEqual(0);
+        expect(indexAt).toBeGreaterThan(dedupeAt);
+    });
+
+    it('keeps the newest sin, sin detail and score row for each hole before their unique indexes are created', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        const statements = mockExecSync.mock.calls.map((call: string[]) => call[0]);
+        expect(statements).toEqual(expect.arrayContaining([
+            'DELETE FROM HoleDeadlySins WHERE Id NOT IN (SELECT MAX(Id) FROM HoleDeadlySins GROUP BY RoundId, HoleNumber);',
+            'DELETE FROM HoleSinDetails WHERE Id NOT IN (SELECT MAX(Id) FROM HoleSinDetails GROUP BY RoundId, HoleNumber);',
+            'DELETE FROM RoundHoleScores WHERE Id NOT IN (SELECT MAX(Id) FROM RoundHoleScores GROUP BY RoundId, RoundPlayerId, HoleNumber);',
+        ]));
+        const sinDedupeAt = statements.indexOf('DELETE FROM HoleDeadlySins WHERE Id NOT IN (SELECT MAX(Id) FROM HoleDeadlySins GROUP BY RoundId, HoleNumber);');
+        const sinIndexAt = statements.findIndex((sql: string) => sql.includes('CREATE UNIQUE INDEX IF NOT EXISTS uq_HoleDeadlySins_RoundHole'));
+        expect(sinIndexAt).toBeGreaterThan(sinDedupeAt);
     });
 
     it('backfills the putt count for holes saved before it was stored, and only those', async () => {

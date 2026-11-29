@@ -297,18 +297,31 @@ export const initialize = async () => {
         amendTable(syncDb, migration);
     }
 
-    // Indexes on the round and hole columns that the stats and history queries join and filter on.
-    // IF NOT EXISTS makes this safe to run on every launch.
-    const LOOKUP_INDEXES = [
-        'CREATE INDEX IF NOT EXISTS idx_PuttingStats_RoundHole ON PuttingStats (RoundId, HoleNumber);',
-        'CREATE INDEX IF NOT EXISTS idx_HoleDeadlySins_RoundHole ON HoleDeadlySins (RoundId, HoleNumber);',
-        'CREATE INDEX IF NOT EXISTS idx_HoleSinDetails_RoundHole ON HoleSinDetails (RoundId, HoleNumber);',
-        'CREATE INDEX IF NOT EXISTS idx_RoundHoleScores_RoundHole ON RoundHoleScores (RoundId, HoleNumber);',
-        'CREATE INDEX IF NOT EXISTS idx_RoundPlayers_Round ON RoundPlayers (RoundId);',
+    // One putting, sin and score row per hole. Older builds could save a hole twice on a double-tap, so the newest
+    // row for each hole is kept first, then a unique index stops duplicates being written again. The unique indexes
+    // also serve the round and hole lookups, so the older non-unique hole indexes are dropped.
+    const HOLE_ROW_DEDUPES = [
+        'DELETE FROM PuttingStats WHERE Id NOT IN (SELECT MAX(Id) FROM PuttingStats GROUP BY RoundId, HoleNumber);',
+        'DELETE FROM HoleDeadlySins WHERE Id NOT IN (SELECT MAX(Id) FROM HoleDeadlySins GROUP BY RoundId, HoleNumber);',
+        'DELETE FROM HoleSinDetails WHERE Id NOT IN (SELECT MAX(Id) FROM HoleSinDetails GROUP BY RoundId, HoleNumber);',
+        'DELETE FROM RoundHoleScores WHERE Id NOT IN (SELECT MAX(Id) FROM RoundHoleScores GROUP BY RoundId, RoundPlayerId, HoleNumber);',
     ];
-    for (const statement of LOOKUP_INDEXES) {
+    const HOLE_UNIQUE_INDEXES = [
+        'DROP INDEX IF EXISTS idx_PuttingStats_RoundHole;',
+        'DROP INDEX IF EXISTS idx_HoleDeadlySins_RoundHole;',
+        'DROP INDEX IF EXISTS idx_HoleSinDetails_RoundHole;',
+        'DROP INDEX IF EXISTS idx_RoundHoleScores_RoundHole;',
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_PuttingStats_RoundHole ON PuttingStats (RoundId, HoleNumber);',
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_HoleDeadlySins_RoundHole ON HoleDeadlySins (RoundId, HoleNumber);',
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_HoleSinDetails_RoundHole ON HoleSinDetails (RoundId, HoleNumber);',
+        'CREATE UNIQUE INDEX IF NOT EXISTS uq_RoundHoleScores_RoundPlayerHole ON RoundHoleScores (RoundId, RoundPlayerId, HoleNumber);',
+    ];
+    for (const statement of [...HOLE_ROW_DEDUPES, ...HOLE_UNIQUE_INDEXES]) {
         syncDb.execSync(statement);
     }
+
+    // Index on the round column that the player lookups filter on. IF NOT EXISTS makes this safe to run on every launch.
+    syncDb.execSync('CREATE INDEX IF NOT EXISTS idx_RoundPlayers_Round ON RoundPlayers (RoundId);');
 
     // Backfill the putt count for holes saved before it was stored, using the same rule as utils/puttCount.ts:
     // a chip-in is 0, no second putt is 1, a 3-putt sin is 3, otherwise 2. Only rows with no count are changed.
@@ -339,9 +352,6 @@ export const initialize = async () => {
     syncDb.execSync('DROP TABLE IF EXISTS DeadlySinsRounds;');
     syncDb.execSync('DROP TABLE IF EXISTS Drills;');
     syncDb.execSync('DROP TABLE IF EXISTS Games;');
-    syncDb.execSync(
-        'DELETE FROM HoleDeadlySins WHERE Id NOT IN (SELECT MAX(Id) FROM HoleDeadlySins GROUP BY RoundId, HoleNumber);'
-    );
 
 };
 

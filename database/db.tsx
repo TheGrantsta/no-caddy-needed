@@ -514,7 +514,7 @@ export const getRoundHoleScoresByHole = (roundId: number, holeNumber: number) =>
 };
 
 export const insertPuttingStats = async (roundId: number, holeNumber: number, firstPuttDistance: number, secondPuttDistance: number, secondPuttIsLong: boolean, greenInRegulation: boolean = false, puttCount?: number): Promise<boolean> => {
-    return runStatement('db.insertPuttingStats', 'INSERT INTO PuttingStats (RoundId, HoleNumber, FirstPuttDistance, SecondPuttDistance, SecondPuttIsLong, GreenInRegulation, PuttCount) VALUES ($RoundId, $HoleNumber, $FirstPuttDistance, $SecondPuttDistance, $SecondPuttIsLong, $GreenInRegulation, $PuttCount);', {
+    return runStatement('db.insertPuttingStats', 'INSERT OR REPLACE INTO PuttingStats (RoundId, HoleNumber, FirstPuttDistance, SecondPuttDistance, SecondPuttIsLong, GreenInRegulation, PuttCount) VALUES ($RoundId, $HoleNumber, $FirstPuttDistance, $SecondPuttDistance, $SecondPuttIsLong, $GreenInRegulation, $PuttCount);', {
         $RoundId: roundId,
         $HoleNumber: holeNumber,
         $FirstPuttDistance: firstPuttDistance,

@@ -126,18 +126,25 @@ describe('PuttingStats database', () => {
             expect(bindings.$PuttCount).toBeNull();
         });
 
+        it('shouldReplaceAnExistingHoleInOneStatement', async () => {
+            await insertPuttingStats(1, 3, 20, 0, false, false, 2);
+
+            const sql = mockPrepareAsync.mock.calls[0][0];
+            expect(sql).toMatch(/INSERT OR REPLACE INTO PuttingStats/);
+        });
+
         it('shouldIncludePuttCountColumnInInsertStatement', async () => {
             await insertPuttingStats(1, 3, 20, 0, false, undefined, undefined, false, 1);
 
             const sql = mockPrepareAsync.mock.calls[0][0];
-            expect(sql).toMatch(/INSERT INTO PuttingStats \(.*PuttCount.*\)/);
+            expect(sql).toMatch(/INSERT OR REPLACE INTO PuttingStats \(.*PuttCount.*\)/);
         });
 
         it('shouldIncludeGreenInRegulationColumnInInsertStatement', async () => {
             await insertPuttingStats(1, 3, 20, 0, false, undefined, undefined, true);
 
             const sql = mockPrepareAsync.mock.calls[0][0];
-            expect(sql).toMatch(/INSERT INTO PuttingStats \(.*GreenInRegulation.*\)/);
+            expect(sql).toMatch(/INSERT OR REPLACE INTO PuttingStats \(.*GreenInRegulation.*\)/);
         });
     });
 });

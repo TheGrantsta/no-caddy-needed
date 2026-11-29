@@ -207,7 +207,7 @@ export const getAllDeadlySinsRoundsService = (roundIds?: Set<number>): DeadlySin
 };
 
 export const insertPuttingStatsService = async (roundId: number, holeNumber: number, firstPuttDistance: number, secondPuttDistance: number, secondPuttIsLong: boolean, greenInRegulation: boolean = false, puttCount?: number): Promise<boolean> => {
-    await deletePuttingStatsByHole(roundId, holeNumber);
+    // One statement replaces the hole's row, so a failed write cannot leave the hole with nothing saved
     return insertPuttingStats(roundId, holeNumber, firstPuttDistance, secondPuttDistance, secondPuttIsLong, greenInRegulation, puttCount);
 };
 

@@ -92,13 +92,13 @@ describe('insertPuttingStatsService', () => {
         jest.clearAllMocks();
     });
 
-    it('deletes existing stats before inserting new ones', async () => {
+    it('writesTheHoleInOneInsertWithoutDeletingFirst', async () => {
         mockDeletePuttingStatsByHole.mockResolvedValue(true);
         mockInsertPuttingStats.mockResolvedValue(true);
 
         await insertPuttingStatsService(1, 5, 25, 8, false, true, 2);
 
-        expect(mockDeletePuttingStatsByHole).toHaveBeenCalledWith(1, 5);
+        expect(mockDeletePuttingStatsByHole).not.toHaveBeenCalled();
         expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 5, 25, 8, false, true, 2);
     });
 

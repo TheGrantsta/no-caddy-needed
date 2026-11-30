@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import DeadlySinsTally from './DeadlySinsTally';
 import SinDetailsInput from './SinDetailsInput';
 import { DeadlySinsValues, RoundPlayer, ClubDistance } from '../service/DbService';
@@ -26,7 +26,7 @@ interface Props {
 }
 
 // The deadly sins card, with each marked sin's follow-up (club, penalty, reason) shown directly under its row
-export default function PhaseStats({
+function PhaseStats({
     holeNumber,
     holePar,
     sins,
@@ -88,3 +88,6 @@ export default function PhaseStats({
         />
     );
 }
+
+// Redrawn only when one of its props changes, so typing in the note does not redraw the sins card
+export default memo(PhaseStats);

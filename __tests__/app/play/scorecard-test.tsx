@@ -1361,8 +1361,8 @@ describe('Scorecard screen', () => {
             expect(getByTestId('round-summary-card')).toBeTruthy();
             expect(getByText('Putts')).toBeTruthy();
             expect(getByText('36')).toBeTruthy();
-            expect(getByText('3-putts')).toBeTruthy();
-            expect(getByText('Penalties')).toBeTruthy();
+            expect(getByText('3-putts 2')).toBeTruthy();
+            expect(getByTestId('round-summary-penalties')).toHaveTextContent('Penalties 1');
         });
 
         it('shows the up-and-down rate in the round summary', () => {
@@ -1379,11 +1379,12 @@ describe('Scorecard screen', () => {
             mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);
             mockGetRoundScoreBreakdown.mockReturnValue({ putts: 36, threePutts: 0, penalties: 0 });
 
-            const { getByTestId, getByText, getAllByText } = render(<ScorecardScreen />);
+            const { getByTestId, getByText } = render(<ScorecardScreen />);
 
             expect(getByTestId('round-summary-card')).toBeTruthy();
             expect(getByText('36')).toBeTruthy();
-            expect(getAllByText('0').length).toBeGreaterThanOrEqual(2);
+            expect(getByText('3-putts 0')).toBeTruthy();
+            expect(getByTestId('round-summary-penalties')).toHaveTextContent('Penalties 0');
         });
 
         describe('Score-only rounds', () => {

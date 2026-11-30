@@ -67,13 +67,17 @@ describe('RoundSummaryCard', () => {
         expect(getByText('50%')).toBeTruthy();
     });
 
-    it('shouldShowPuttsThreePuttsAndPenaltiesAsStatTiles', () => {
-        const { getByText } = render(<RoundSummaryCard {...base} />);
+    it('shouldShowPuttsWithItsThreePuttsCountInOneTile', () => {
+        const { getByTestId, getByText } = render(<RoundSummaryCard {...base} />);
 
-        expect(getByText('Putts')).toBeTruthy();
+        expect(getByTestId('round-summary-tile-putts')).toHaveTextContent(/^Putts73-putts 1$/);
         expect(getByText('7')).toBeTruthy();
-        expect(getByText('3-putts')).toBeTruthy();
-        expect(getByText('Penalties')).toBeTruthy();
+    });
+
+    it('shouldShowPenaltiesUnderTheScore', () => {
+        const { getByTestId } = render(<RoundSummaryCard {...base} />);
+
+        expect(getByTestId('round-summary-penalties')).toHaveTextContent('Penalties 1');
     });
 
     it('shouldShowADashForPuttsWhenTheRoundDidNotRecordThem', () => {
@@ -85,13 +89,35 @@ describe('RoundSummaryCard', () => {
     });
 
     it('shouldHideThePutts3PuttsAndPenaltiesTilesWhenStatsAreOff', () => {
-        const { queryByText, getByTestId } = render(
+        const { queryByText, queryByTestId, getByTestId } = render(
             <RoundSummaryCard holesPlayed={5} totalScore={20} totalPar={20} putts={null} threePutts={0} penalties={0} showStats={false} />
         );
 
         expect(getByTestId('round-summary-score')).toHaveTextContent('20');
         expect(queryByText('Putts')).toBeNull();
-        expect(queryByText('3-putts')).toBeNull();
-        expect(queryByText('Penalties')).toBeNull();
+        expect(queryByText('3-putts 0')).toBeNull();
+        expect(queryByTestId('round-summary-penalties')).toBeNull();
+    });
+
+    it('shouldShowTheGreensInRegulationAsAStatTileOfGreensOutOfHoles', () => {
+        const { getByTestId } = render(
+            <RoundSummaryCard {...base} greensInRegulation={3} holesWithPutting={5} />
+        );
+
+        expect(getByTestId('round-summary-tile-up-down')).toHaveTextContent(/GIR 3 of 5$/);
+    });
+
+    it('shouldShowADashForGreensWhenTheRoundHasNoPuttingData', () => {
+        const { getByTestId } = render(<RoundSummaryCard {...base} greensInRegulation={0} holesWithPutting={0} />);
+
+        expect(getByTestId('round-summary-tile-up-down')).toHaveTextContent(/GIR -$/);
+    });
+
+    it('shouldHideTheGreensTileWhenStatsAreOff', () => {
+        const { queryByTestId } = render(
+            <RoundSummaryCard holesPlayed={5} totalScore={20} totalPar={20} putts={null} threePutts={0} penalties={0} showStats={false} />
+        );
+
+        expect(queryByTestId('round-summary-tile-up-down')).toBeNull();
     });
 });

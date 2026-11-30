@@ -206,6 +206,29 @@ describe('getRoundScoreBreakdownService up-and-down', () => {
         expect(getRoundScoreBreakdownService(1).upAndDown).toBe('50%');
     });
 
+    it('shouldCountTheGreensInRegulationAndTheHolesWithPuttingForThatRound', () => {
+        mockGetAllPuttingStatsWithThreePutts.mockReturnValue([
+            { RoundId: 1, FirstPuttDistance: 10, SecondPuttDistance: 0, GreenInRegulation: 1, ThreePutts: 0 },
+            { RoundId: 1, FirstPuttDistance: 10, SecondPuttDistance: 3, GreenInRegulation: 0, ThreePutts: 0 },
+            { RoundId: 1, FirstPuttDistance: 12, SecondPuttDistance: 0, GreenInRegulation: 1, ThreePutts: 0 },
+            { RoundId: 2, FirstPuttDistance: 9, SecondPuttDistance: 0, GreenInRegulation: 1, ThreePutts: 0 },
+        ]);
+
+        const breakdown = getRoundScoreBreakdownService(1);
+
+        expect(breakdown.greensInRegulation).toBe(2);
+        expect(breakdown.holesWithPutting).toBe(3);
+    });
+
+    it('shouldReportNoGreensWhenTheRoundRecordedNoPutting', () => {
+        mockGetAllPuttingStatsWithThreePutts.mockReturnValue([]);
+
+        const breakdown = getRoundScoreBreakdownService(1);
+
+        expect(breakdown.greensInRegulation).toBe(0);
+        expect(breakdown.holesWithPutting).toBe(0);
+    });
+
     it('shouldReportADashWhenTheRoundHasNoUpAndDownAttempts', () => {
         mockGetAllPuttingStatsWithThreePutts.mockReturnValue([
             { RoundId: 1, FirstPuttDistance: 12, SecondPuttDistance: 0, GreenInRegulation: 1, ThreePutts: 0 },

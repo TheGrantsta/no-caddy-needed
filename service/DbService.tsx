@@ -504,6 +504,9 @@ export type RoundScoreBreakdown = {
     penalties: number;
     // Up-and-down rate for the round, e.g. '50%', or '-' when it had no attempts
     upAndDown: string;
+    // Holes the round was hit in regulation on, and how many holes have putting data to judge them from
+    greensInRegulation: number;
+    holesWithPutting: number;
 };
 
 // Round services
@@ -668,8 +671,10 @@ export const getRoundScoreBreakdownService = (roundId: number): RoundScoreBreakd
     });
 
     const upAndDown = getUpAndDownRateService(new Set([roundId])).rate;
+    // A green is counted per hole that has putting data, so the count is out of the holes that were recorded
+    const greensInRegulation = roundStats.filter((stat) => stat.GreenInRegulation === 1).length;
 
-    return { putts, threePutts, penalties, upAndDown };
+    return { putts, threePutts, penalties, upAndDown, greensInRegulation, holesWithPutting: roundStats.length };
 };
 
 // Settings services

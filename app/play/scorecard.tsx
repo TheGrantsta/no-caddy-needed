@@ -34,6 +34,7 @@ import {
     DeadlySinsValues,
     RoundScoreBreakdown,
     ClubDistance,
+    RoundHoleScore,
 } from '../../service/DbService';
 import { useStyles } from '../../hooks/useStyles';
 import { useThemeColours } from '../../context/ThemeContext';
@@ -365,6 +366,13 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
     const endOfToday = new Date();
     endOfToday.setHours(23, 59, 59, 999);
 
+    const userPlayerId = multiplayerScorecard?.players.find(p => p.IsUser === 1)?.Id;
+
+    const showStats = !round?.IsScoreOnly;
+    // Each hole's sin and putting counts are read from the database only when the edit starts or the round changes,
+    // not on every render, so moving the screen or tapping a control does not repeat those reads
+    const editRoundHoles = useMemo(() => editedHolesWithCounts(edit.editedScores, userPlayerId, showStats, Number(roundId)), [edit.editedScores, userPlayerId, showStats, roundId]);
+
     if (!multiplayerScorecard && !scorecard) {
         return (
             <View testID={`scorecard-page-${roundId}`} style={{ width }}>
@@ -377,21 +385,10 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
 
     const displayScores = edit.isEditing ? edit.editedScores : multiplayerScorecard?.holeScores || [];
 
-    const userPlayerId = multiplayerScorecard?.players.find(p => p.IsUser === 1)?.Id;
-
     // Two-step editing: the round sheet lists the user's holes; a hole opens its own sheet
     const editUserHoles = edit.editedScores
         .filter(h => h.RoundPlayerId === userPlayerId)
         .sort((a, b) => a.HoleNumber - b.HoleNumber);
-    const showStats = !round?.IsScoreOnly;
-    const editRoundHoles = editUserHoles.map(h => {
-        if (!showStats) return { holeNumber: h.HoleNumber, par: h.HolePar, score: h.Score, putts: 0, sins: 0 };
-        const sinsForHole = getHoleDeadlySinsService(Number(roundId), h.HoleNumber);
-        const puttingForHole = getPuttingStatsService(Number(roundId), h.HoleNumber);
-        const sinCount = sinsForHole ? SIN_LABELS.filter(({ key }) => sinsForHole[key]).length : 0;
-        const puttCount = countHolePutts(puttingForHole, Boolean(sinsForHole?.threePutts));
-        return { holeNumber: h.HoleNumber, par: h.HolePar, score: h.Score, putts: puttCount, sins: sinCount };
-    });
     const editRoundTotal = editUserHoles.reduce((sum, h) => sum + h.Score, 0);
     const selectedEditHole = edit.selectedScore ? editUserHoles.find(h => h.HoleNumber === edit.selectedScore?.holeNumber) : undefined;
     // The other players' strokes on the hole open, in the order of the round's players
@@ -617,6 +614,24 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
         </View>
     );
 }
+
+// Per-hole rows for the round sheet: the user's holes with their score, putts and sin count
+const editedHolesWithCounts = (
+    editedScores: RoundHoleScore[],
+    userPlayerId: number | undefined,
+    showStats: boolean,
+    roundId: number,
+) => editedScores
+    .filter(h => h.RoundPlayerId === userPlayerId)
+    .sort((a, b) => a.HoleNumber - b.HoleNumber)
+    .map(h => {
+        if (!showStats) return { holeNumber: h.HoleNumber, par: h.HolePar, score: h.Score, putts: 0, sins: 0 };
+        const sinsForHole = getHoleDeadlySinsService(roundId, h.HoleNumber);
+        const puttingForHole = getPuttingStatsService(roundId, h.HoleNumber);
+        const sinCount = sinsForHole ? SIN_LABELS.filter(({ key }) => sinsForHole[key]).length : 0;
+        const puttCount = countHolePutts(puttingForHole, Boolean(sinsForHole?.threePutts));
+        return { holeNumber: h.HoleNumber, par: h.HolePar, score: h.Score, putts: puttCount, sins: sinCount };
+    });
 
 export default function ScorecardScreen() {
     const styles = useStyles();

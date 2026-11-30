@@ -751,6 +751,21 @@ describe('Scorecard screen', () => {
         }, 15000);
     });
 
+    describe('re-rendering while editing a round', () => {
+        it('shouldNotReadEachHolesSinsAndPuttingAgainOnAnUnrelatedRerender', () => {
+            mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);
+            const utils = render(<ScorecardScreen />);
+            fireEvent.press(utils.getByTestId('edit-scorecard-button'));
+            mockGetHoleDeadlySinsService.mockClear();
+            mockGetPuttingStats.mockClear();
+
+            utils.rerender(<ScorecardScreen />);
+
+            expect(mockGetHoleDeadlySinsService).not.toHaveBeenCalled();
+            expect(mockGetPuttingStats).not.toHaveBeenCalled();
+        });
+    });
+
     describe('Sin indicator dots', () => {
         it('shows sin indicator dot for holes with sins recorded', () => {
             mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);

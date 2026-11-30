@@ -823,9 +823,10 @@ export default function Play() {
                 visible={showPuttingInfo}
                 title="Putting stats"
                 text={
-                    "If you 1-putted (holed out with the first putt), submit with 2nd-putt default value of 0.\n\n" +
-                    "Short and Long refer to whether your ball finished short of the hole or past it — not left or right.\n\n" +
-                    "If marked Short, your 2nd putt distance must be shorter than your 1st putt distance."
+                    "Choose how many putts you took. A 1-putt hole (holed from the first putt) needs no second putt. A chip-in holed from off the green counts as 0 putts.\n\n" +
+                    "Choose 3+ if you took three or more putts. This also records the 3-putt sin.\n\n" +
+                    "Distances start at 10 ft (first putt) and 3 ft (second putt). Change them with the wheel if they differ.\n\n" +
+                    "Short and Long refer to whether your ball finished short of the hole or past it, not left or right. If marked Short, your second putt must be shorter than the first."
                 }
                 onDismiss={() => setShowPuttingInfo(false)}
                 textAlign="left"

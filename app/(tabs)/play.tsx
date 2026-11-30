@@ -519,12 +519,13 @@ export default function Play() {
     };
 
 
-    const handleDeadlySinsValuesChange = (values: DeadlySinsValues) => {
+    // Stable across renders, so the memoised putting and stats sections are not redrawn for unrelated changes
+    const handleDeadlySinsValuesChange = useCallback((values: DeadlySinsValues) => {
         setDeadlySinsValues(values);
-    };
+    }, [setDeadlySinsValues]);
 
     // Three or more putts turns the 3-putt deadly sin on; going back below three turns it off
-    const handlePuttCountChange = (count: PuttCount) => {
+    const handlePuttCountChange = useCallback((count: PuttCount) => {
         handleDeadlySinsValuesChange({ ...deadlySinsValues, threePutts: count >= 3 });
         // The chosen count is kept with the hole, so it is stored as chosen
         setPuttingStats(prev => ({
@@ -534,7 +535,13 @@ export default function Play() {
             greenInRegulation: prev?.greenInRegulation ?? false,
             putts: count,
         }));
-    };
+    }, [deadlySinsValues, handleDeadlySinsValuesChange, setPuttingStats]);
+
+    const handlePuttingStatsChange = useCallback((firstPutt: number | undefined, secondPutt: number | undefined, secondIsLong: boolean, greenInRegulation: boolean) => {
+        setPuttingStats(prev => ({ ...prev, firstPutt, secondPutt, secondIsLong, greenInRegulation }));
+        if (firstPutt !== undefined) setPuttingFirstPuttError(false);
+        if (secondPutt !== undefined) setPuttingSecondPuttRequiredError(false);
+    }, [setPuttingStats, setPuttingFirstPuttError, setPuttingSecondPuttRequiredError]);
 
     // Reads the current distances and wedge chart each time the yardages open, so edits show straight away
     const handleOpenBag = () => {
@@ -668,11 +675,7 @@ export default function Play() {
                                                 puttingSecondPuttError={puttingSecondPuttError}
                                                 puttingSecondPuttRequiredError={puttingSecondPuttRequiredError}
                                                 showPuttingInfo={showPuttingInfo}
-                                                onStatsChange={(firstPutt, secondPutt, secondIsLong, greenInRegulation) => {
-                                                    setPuttingStats(prev => ({ ...prev, firstPutt, secondPutt, secondIsLong, greenInRegulation }));
-                                                    if (firstPutt !== undefined) setPuttingFirstPuttError(false);
-                                                    if (secondPutt !== undefined) setPuttingSecondPuttRequiredError(false);
-                                                }}
+                                                onStatsChange={handlePuttingStatsChange}
                                                 onPuttCountChange={handlePuttCountChange}
                                                 onErrorChange={setPuttingSecondPuttError}
                                                 onShowInfo={setShowPuttingInfo}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { View } from 'react-native';
 import PuttingStatsInput from './PuttingStatsInput';
 import { DeadlySinsValues } from '../service/DbService';
@@ -19,7 +19,7 @@ interface Props {
     onShowInfo: (show: boolean) => void;
 }
 
-export default function PhasePutting({
+function PhasePutting({
     holePar,
     userScore,
     deadlySinsValues,
@@ -47,3 +47,6 @@ export default function PhasePutting({
         </View>
     );
 }
+
+// Redrawn only when one of its props changes, so typing in the note does not redraw the putting entry
+export default memo(PhasePutting);

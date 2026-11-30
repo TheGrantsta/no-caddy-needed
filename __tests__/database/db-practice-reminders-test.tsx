@@ -1,4 +1,4 @@
-import { insertPracticeReminder, getAllPracticeReminders, deletePracticeReminder, initialize } from '../../database/db';
+import { insertPracticeReminder, getAllPracticeReminders, deletePracticeReminder, markPracticeReminderUpgraded, initialize } from '../../database/db';
 import * as _SQLite from 'expo-sqlite'; // eslint-disable-line @typescript-eslint/no-unused-vars
 
 const mockExecAsync = jest.fn();
@@ -113,6 +113,25 @@ describe('getAllPracticeReminders', () => {
         const result = getAllPracticeReminders();
         expect(result).toHaveLength(2);
         expect(result[0].Id).toBe(2);
+    });
+});
+
+describe('markPracticeReminderUpgraded', () => {
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockPrepareAsync.mockResolvedValue({
+            executeAsync: mockStatementExecuteAsync,
+            finalizeAsync: mockStatementFinalizeAsync,
+        });
+        mockStatementExecuteAsync.mockResolvedValue(undefined);
+    });
+
+    it('shouldSaveTheDailyNotificationAndRecordTheUpgradeInOneStatement', async () => {
+        await markPracticeReminderUpgraded(3, 'daily-id');
+
+        const sql = mockPrepareAsync.mock.calls[0][0];
+        expect(sql).toMatch(/UPDATE PracticeReminders SET NotificationId = \$NotificationId, Upgraded = 1 WHERE Id = \$Id/);
+        expect(mockStatementExecuteAsync).toHaveBeenCalledWith({ $NotificationId: 'daily-id', $Id: 3 });
     });
 });
 

@@ -1,4 +1,4 @@
-import { getPracticeRemindersService, updatePracticeReminderNotificationIdService, getSettingsService } from './DbService';
+import { getPracticeRemindersService, markPracticeReminderUpgradedService, getSettingsService } from './DbService';
 
 // The Notifications switch in Settings silences every reminder the app schedules
 const remindersAllowed = (): boolean => getSettingsService().notificationsEnabled;
@@ -91,11 +91,16 @@ export const upgradeOverdueRemindersService = async (): Promise<void> => {
     const reminders = getPracticeRemindersService();
     const now = new Date();
     for (const reminder of reminders) {
-        if (new Date(reminder.ScheduledFor) < now) {
-            await cancelPracticeReminder(reminder.NotificationId);
-            const newId = await scheduleDailyOverdueReminder(reminder.Label);
-            await updatePracticeReminderNotificationIdService(reminder.Id, newId);
-        }
+        // Each reminder is upgraded once. Later runs must not replace the daily notification again.
+        if (reminder.Upgraded === 1) continue;
+        if (new Date(reminder.ScheduledFor) >= now) continue;
+
+        const newId = await scheduleDailyOverdueReminder(reminder.Label);
+        // If the daily notification could not be scheduled, the old one is kept and the upgrade is retried on a later run
+        if (!newId) continue;
+
+        await cancelPracticeReminder(reminder.NotificationId);
+        await markPracticeReminderUpgradedService(reminder.Id, newId);
     }
 };
 

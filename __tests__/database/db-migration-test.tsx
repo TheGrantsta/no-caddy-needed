@@ -327,6 +327,16 @@ describe('Settings table column migration', () => {
         expect(mockExecSync).toHaveBeenCalledWith('ALTER TABLE Settings DROP COLUMN PreShotRoutineText');
     });
 
+    it('adds the Upgraded column to PracticeReminders when it is missing', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        expect(mockExecSync).toHaveBeenCalledWith(
+            'ALTER TABLE PracticeReminders ADD COLUMN Upgraded INTEGER NOT NULL DEFAULT 0'
+        );
+    });
+
     it('creates the player lookup index on the round column', async () => {
         mockGetAllSync.mockReturnValue([]);
 

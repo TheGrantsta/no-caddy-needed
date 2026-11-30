@@ -7,12 +7,13 @@ import {
     upgradeOverdueRemindersService,
     ensureNotificationPermission,
 } from '../../service/NotificationService';
-import { getPracticeRemindersService, updatePracticeReminderNotificationIdService, getSettingsService } from '../../service/DbService';
+import { getPracticeRemindersService, updatePracticeReminderNotificationIdService, markPracticeReminderUpgradedService, getSettingsService } from '../../service/DbService';
 import * as Notifications from 'expo-notifications';
 
 jest.mock('../../service/DbService', () => ({
     getPracticeRemindersService: jest.fn(),
     updatePracticeReminderNotificationIdService: jest.fn().mockResolvedValue(undefined),
+    markPracticeReminderUpgradedService: jest.fn().mockResolvedValue(undefined),
     getSettingsService: jest.fn(() => ({ notificationsEnabled: true })),
 }));
 
@@ -20,6 +21,7 @@ const mockGetSettings = getSettingsService as jest.Mock;
 
 const mockGetPracticeReminders = getPracticeRemindersService as jest.Mock;
 const mockUpdateNotificationId = updatePracticeReminderNotificationIdService as jest.Mock;
+const mockMarkUpgraded = markPracticeReminderUpgradedService as jest.Mock;
 
 jest.mock('expo-notifications', () => ({
     SchedulableTriggerInputTypes: { TIME_INTERVAL: 'timeInterval', DATE: 'date', CALENDAR: 'calendar' },
@@ -175,13 +177,34 @@ describe('NotificationService', () => {
             expect(mockCancel).toHaveBeenCalledWith('old-id');
         });
 
-        it('updatesNotificationIdInDb', async () => {
+        it('marksTheReminderAsUpgradedWithItsDailyNotification', async () => {
             mockGetPracticeReminders.mockReturnValue([overdueReminder]);
             mockSchedule.mockResolvedValue('daily-id');
 
             await upgradeOverdueRemindersService();
 
-            expect(mockUpdateNotificationId).toHaveBeenCalledWith(1, 'daily-id');
+            expect(mockMarkUpgraded).toHaveBeenCalledWith(1, 'daily-id');
+        });
+
+        it('skipsRemindersThatHaveAlreadyBeenUpgraded', async () => {
+            mockGetPracticeReminders.mockReturnValue([{ ...overdueReminder, Upgraded: 1 }]);
+
+            await upgradeOverdueRemindersService();
+
+            expect(mockSchedule).not.toHaveBeenCalled();
+            expect(mockCancel).not.toHaveBeenCalled();
+            expect(mockMarkUpgraded).not.toHaveBeenCalled();
+        });
+
+        it('keepsTheOldNotificationWhenTheDailyOneCannotBeScheduled', async () => {
+            mockGetPracticeReminders.mockReturnValue([overdueReminder]);
+            mockSchedule.mockResolvedValue(null);
+
+            await upgradeOverdueRemindersService();
+
+            expect(mockCancel).not.toHaveBeenCalled();
+            expect(mockMarkUpgraded).not.toHaveBeenCalled();
+            expect(mockUpdateNotificationId).not.toHaveBeenCalled();
         });
 
         it('doesNotTouchFutureReminders', async () => {
@@ -240,7 +263,8 @@ describe('NotificationService', () => {
             await upgradeOverdueRemindersService();
 
             expect(mockSchedule).not.toHaveBeenCalled();
-            expect(updatePracticeReminderNotificationIdService).toHaveBeenCalledWith(1, null);
+            expect(updatePracticeReminderNotificationIdService).not.toHaveBeenCalled();
+            expect(markPracticeReminderUpgradedService).not.toHaveBeenCalled();
         });
     });
 

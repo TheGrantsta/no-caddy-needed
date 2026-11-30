@@ -224,7 +224,7 @@ export const initialize = async () => {
         CREATE TABLE IF NOT EXISTS RoundPlayers (Id INTEGER PRIMARY KEY AUTOINCREMENT, RoundId INTEGER NOT NULL, PlayerName TEXT NOT NULL, IsUser INTEGER NOT NULL DEFAULT 0, SortOrder INTEGER NOT NULL, FOREIGN KEY (RoundId) REFERENCES Rounds(Id));
         CREATE TABLE IF NOT EXISTS RoundHoleScores (Id INTEGER PRIMARY KEY AUTOINCREMENT, RoundId INTEGER NOT NULL, RoundPlayerId INTEGER NOT NULL, HoleNumber INTEGER NOT NULL, HolePar INTEGER NOT NULL, Score INTEGER NOT NULL, FOREIGN KEY (RoundId) REFERENCES Rounds(Id), FOREIGN KEY (RoundPlayerId) REFERENCES RoundPlayers(Id));
         CREATE TABLE IF NOT EXISTS Settings (Id INTEGER PRIMARY KEY AUTOINCREMENT, NotificationsEnabled INTEGER NOT NULL DEFAULT 1, Voice TEXT NOT NULL DEFAULT 'female', SoundsEnabled INTEGER NOT NULL DEFAULT 1, WedgeChartOnboardingSeen INTEGER NOT NULL DEFAULT 0, DistancesOnboardingSeen INTEGER NOT NULL DEFAULT 0, PlayOnboardingSeen INTEGER NOT NULL DEFAULT 0, HomeOnboardingSeen INTEGER NOT NULL DEFAULT 0, PracticeOnboardingSeen INTEGER NOT NULL DEFAULT 0, WhatsNewVersionSeen TEXT NOT NULL DEFAULT '', SettingsOnboardingSeen INTEGER NOT NULL DEFAULT 0, PerformOnboardingSeen INTEGER NOT NULL DEFAULT 0, TempoBpm INTEGER NOT NULL DEFAULT 60, Units TEXT NOT NULL DEFAULT 'yards', SkipStatsFlowEnabled INTEGER NOT NULL DEFAULT 0, BadHoleReassuranceEnabled INTEGER NOT NULL DEFAULT 1, QuickTools TEXT NOT NULL DEFAULT 'wind,tempo,random');
-        CREATE TABLE IF NOT EXISTS PracticeReminders (Id INTEGER PRIMARY KEY AUTOINCREMENT, Label TEXT NOT NULL, ScheduledFor TEXT NOT NULL, NotificationId TEXT);
+        CREATE TABLE IF NOT EXISTS PracticeReminders (Id INTEGER PRIMARY KEY AUTOINCREMENT, Label TEXT NOT NULL, ScheduledFor TEXT NOT NULL, NotificationId TEXT, Upgraded INTEGER NOT NULL DEFAULT 0);
         CREATE TABLE IF NOT EXISTS HiddenRecents (Id INTEGER PRIMARY KEY AUTOINCREMENT, Type TEXT NOT NULL, Name TEXT NOT NULL, UNIQUE(Type, Name));
         CREATE TABLE IF NOT EXISTS UiPreferences (Id INTEGER PRIMARY KEY, RoundFilter TEXT NOT NULL DEFAULT 'all');
         CREATE TABLE IF NOT EXISTS HoleNotes (Id INTEGER PRIMARY KEY AUTOINCREMENT, CourseName TEXT NOT NULL, HoleNumber INTEGER NOT NULL, Note TEXT NOT NULL, UNIQUE(CourseName, HoleNumber));
@@ -288,7 +288,7 @@ export const initialize = async () => {
         },
         {
             table: 'PracticeReminders',
-            columnsToAdd: [],
+            columnsToAdd: ['Upgraded INTEGER NOT NULL DEFAULT 0'],
             columnsToRemove: ['Created_At'],
         },
     ];
@@ -940,6 +940,19 @@ export const getAllPracticeReminders = () => {
 
 export const deletePracticeReminder = async (id: number): Promise<boolean> => {
     return runStatement('db.deletePracticeReminder', 'DELETE FROM PracticeReminders WHERE Id = $Id;', { $Id: id });
+};
+
+// Saves the daily notification that replaced a one-off reminder, and records that the upgrade has happened
+export const markPracticeReminderUpgraded = async (id: number, notificationId: string): Promise<void> => {
+    const db = await SQLite.openDatabaseAsync(dbName);
+    const statement = await db.prepareAsync(
+        'UPDATE PracticeReminders SET NotificationId = $NotificationId, Upgraded = 1 WHERE Id = $Id;'
+    );
+    try {
+        await statement.executeAsync({ $NotificationId: notificationId, $Id: id });
+    } finally {
+        await statement.finalizeAsync();
+    }
 };
 
 export const updatePracticeReminderNotificationId = async (id: number, notificationId: string | null): Promise<void> => {

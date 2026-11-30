@@ -43,6 +43,7 @@ import {
     getAllPracticeReminders,
     insertPracticeReminder,
     deletePracticeReminder,
+    markPracticeReminderUpgraded,
     updatePracticeReminderNotificationId,
     getHoleParsForCourse,
     getAllHoleNotesForCourse,
@@ -745,6 +746,8 @@ export type PracticeReminder = {
     Label: string;
     ScheduledFor: string;
     NotificationId: string | null;
+    // 1 once a one-off reminder has been replaced by its daily notification
+    Upgraded: number;
 };
 
 export const getPracticeRemindersService = (): PracticeReminder[] => getAllPracticeReminders() as PracticeReminder[];
@@ -756,6 +759,9 @@ export const deletePracticeReminderService = (id: number) => deletePracticeRemin
 
 export const updatePracticeReminderNotificationIdService = (id: number, notificationId: string | null) =>
     updatePracticeReminderNotificationId(id, notificationId);
+
+export const markPracticeReminderUpgradedService = (id: number, notificationId: string) =>
+    markPracticeReminderUpgraded(id, notificationId);
 
 export type ParAverages = {
     par3: number | null;

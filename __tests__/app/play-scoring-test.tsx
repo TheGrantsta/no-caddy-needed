@@ -300,6 +300,23 @@ describe('Play screen', () => {
                 expect(queryByTestId('continue-round-button')).toBeNull();
             });
 
+            it('shouldKeepTheIncompleteRoundAndSayItFailedWhenTheEndCannotBeSaved', async () => {
+                mockEndRound.mockResolvedValue(false);
+                mockGetAllRoundHistory.mockReturnValue([]);
+                const { getByTestId, queryByTestId } = render(<Play />);
+                await act(async () => {
+                    fireEvent.press(getByTestId('end-incomplete-round-link'));
+                });
+                await act(async () => {
+                    fireEvent.press(getByTestId('confirm-end-round-button'));
+                });
+                // The round is still open, so the user keeps it and is told the save failed
+                expect(queryByTestId('start-button')).toBeNull();
+                expect(getByTestId('continue-round-button')).toBeTruthy();
+                expect(mockToastShow).toHaveBeenCalledWith('Failed to end round', expect.objectContaining({ type: 'danger' }));
+                expect(mockToastShow).not.toHaveBeenCalledWith('Round ended', expect.anything());
+            });
+
             it('shouldNotEndIncompleteRoundWhenCancelPressed', async () => {
                 const { getByTestId, queryByTestId } = render(<Play />);
                 await act(async () => {

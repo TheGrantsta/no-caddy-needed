@@ -148,6 +148,19 @@ describe('useRoundSession', () => {
             expect(session.showResult).toHaveBeenCalledWith(true, 'Round discarded', 'Failed to discard round');
         });
 
+        it('shouldKeepTheRoundOpenWhenTheDeleteFails', async () => {
+            mockDelete.mockResolvedValue(false);
+            const session = renderSession();
+            startLiveRound(session, 7);
+
+            await act(async () => {
+                await session.result.current.discardRound();
+            });
+
+            expect(session.result.current.activeRoundId).toBe(7);
+            expect(session.resetHoleState).not.toHaveBeenCalled();
+        });
+
         it('shouldReportFailureWhenTheDeleteFails', async () => {
             mockDelete.mockResolvedValue(false);
             const session = renderSession();
@@ -217,6 +230,34 @@ describe('useRoundSession', () => {
             expect(session.result.current.activeRoundId).toBeNull();
             expect(session.resetHoleState).toHaveBeenCalled();
             expect(session.showResult).toHaveBeenCalledWith(true, 'Round saved', 'Failed to save round');
+        });
+
+        it('shouldKeepTheRoundOpenAndShowNoSummaryWhenTheEndCannotBeSaved', async () => {
+            mockEnd.mockResolvedValue(false);
+            mockSummary.mockReturnValue({ totals: { score: 80 } } as any);
+            const session = renderSession({ skipStatsFlow: true });
+            startLiveRound(session, 7);
+
+            await act(async () => {
+                await session.result.current.confirmEndRound();
+            });
+
+            expect(session.showResult).toHaveBeenCalledWith(false, 'Round saved', 'Failed to save round');
+            expect(session.result.current.roundSummary).toBeNull();
+            expect(session.result.current.activeRoundId).toBe(7);
+            expect(session.resetHoleState).not.toHaveBeenCalled();
+        });
+
+        it('shouldLeaveTheReminderInPlaceWhenTheEndCannotBeSaved', async () => {
+            mockEnd.mockResolvedValue(false);
+            const session = renderSession({ skipStatsFlow: true });
+            startLiveRound(session, 7);
+
+            await act(async () => {
+                await session.result.current.confirmEndRound();
+            });
+
+            expect(mockCancelReminder).not.toHaveBeenCalled();
         });
 
         it('shouldLogTheEndRoundEvent', async () => {

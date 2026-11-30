@@ -298,7 +298,13 @@ export default function Play() {
 
     const handleConfirmEndIncompleteRound = async () => {
         if (!incompleteRound) return;
-        await endRoundService(incompleteRound.Id);
+        const ended = await endRoundService(incompleteRound.Id);
+        // If the round could not be saved as ended, it stays open so the user keeps it
+        if (!ended) {
+            setShowEndIncompleteRoundConfirm(false);
+            showError('Failed to end round');
+            return;
+        }
         if (notificationId) {
             await cancelRoundReminder(notificationId);
         } else {

@@ -58,20 +58,18 @@ export function useRoundSession({ currentHole, skipStatsFlow, resetHoleState, sh
     const discardRound = async () => {
         if (!activeRoundId) return;
         const success = await deleteRoundService(activeRoundId);
+        showResult(success, 'Round discarded', 'Failed to discard round');
+        // The round is only cleared once it is actually deleted; otherwise it stays open for the user
+        if (!success) return;
         if (notificationId) {
             await cancelRoundReminder(notificationId);
             setNotificationId(null);
         }
         resetSession();
-        showResult(success, 'Round discarded', 'Failed to discard round');
     };
 
     const confirmEndRound = async () => {
         if (!activeRoundId) return;
-
-        logEvent('end_round');
-        await cancelRoundReminder(notificationId);
-        setNotificationId(null);
 
         if (activeCourseName !== null) {
             await saveHoleNoteService(activeCourseName, currentHole, currentNoteText);
@@ -79,6 +77,12 @@ export function useRoundSession({ currentHole, skipStatsFlow, resetHoleState, sh
 
         const success = await endRoundService(activeRoundId);
         showResult(success, 'Round saved', 'Failed to save round');
+        // The round stays open if it was not saved as ended, so its reminder and summary wait until it is
+        if (!success) return;
+
+        logEvent('end_round');
+        await cancelRoundReminder(notificationId);
+        setNotificationId(null);
 
         const summary = buildSummaryForRoundService(activeRoundId, skipStatsFlow);
         if (summary) {

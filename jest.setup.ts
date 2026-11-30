@@ -1,17 +1,4 @@
 import { resetRoundFilterStoreForTests } from './hooks/useRoundFilter';
-// Suppress act() warnings for mocked async operations
-// These occur because mocked services (mockResolvedValue) complete async state updates
-// after act() blocks finish, but the actual component works correctly in real usage.
-// This is a testing artifact of mocked promises, not a real functional issue.
-const originalError = console.error;
-console.error = (...args: any[]) => {
-    const message = args[0]?.toString() || '';
-    if (message.includes('An update to') && message.includes('inside a test was not wrapped in act')) {
-        return; // Suppress act() warnings from mocked async operations
-    }
-    originalError(...args);
-};
-
 // The theme and styles are the same in every test, so they are mocked once here
 jest.mock('./context/ThemeContext', () => ({
     // eslint-disable-next-line @typescript-eslint/no-require-imports

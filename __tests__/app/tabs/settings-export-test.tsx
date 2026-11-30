@@ -142,9 +142,10 @@ describe('Settings - Export stats button', () => {
 
         render(<Settings />);
         const button = screen.getByTestId('export-stats-button');
-        fireEvent.press(button);
-
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await act(async () => {
+            fireEvent.press(button);
+            await new Promise(resolve => setTimeout(resolve, 100));
+        });
 
         expect(mockBuildPayload).toHaveBeenCalledTimes(1);
         expect(mockFormatText).toHaveBeenCalledWith(testPayload);
@@ -173,9 +174,10 @@ describe('Settings - Export stats button', () => {
 
         render(<Settings />);
         const button = screen.getByTestId('export-stats-button');
-        fireEvent.press(button);
-
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await act(async () => {
+            fireEvent.press(button);
+            await new Promise(resolve => setTimeout(resolve, 100));
+        });
 
         expect(mockShowError).toHaveBeenCalledWith('Sharing is not available on this device');
     });
@@ -193,8 +195,10 @@ describe('Settings - Export stats button', () => {
         mockBuildPayload.mockReturnValue({ roundHistory: [], drillHistory: [] });
 
         render(<Settings />);
-        fireEvent.press(screen.getByTestId('export-stats-button'));
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await act(async () => {
+            fireEvent.press(screen.getByTestId('export-stats-button'));
+            await new Promise(resolve => setTimeout(resolve, 100));
+        });
 
         expect(mockShowError).toHaveBeenCalledWith('No stats to export yet');
         expect(mockWriteFile).not.toHaveBeenCalled();
@@ -209,7 +213,9 @@ describe('Settings - Export stats button', () => {
         mockWriteFile.mockImplementation(() => new Promise<string>(resolve => { finishWrite = resolve; }));
 
         render(<Settings />);
-        fireEvent.press(screen.getByTestId('export-stats-button'));
+        await act(async () => {
+            fireEvent.press(screen.getByTestId('export-stats-button'));
+        });
 
         expect(screen.getByText('Preparing export…')).toBeTruthy();
 
@@ -227,9 +233,10 @@ describe('Settings - Export stats button', () => {
 
         render(<Settings />);
         const button = screen.getByTestId('export-stats-button');
-        fireEvent.press(button);
-
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await act(async () => {
+            fireEvent.press(button);
+            await new Promise(resolve => setTimeout(resolve, 100));
+        });
 
         expect(mockShowError).toHaveBeenCalledWith('Failed to export stats');
     });

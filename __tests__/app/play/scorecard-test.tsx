@@ -107,6 +107,14 @@ const multiplayerData = {
 };
 
 describe('Scorecard screen', () => {
+    afterEach(async () => {
+        // The round pager updates its visible cells on a short timer. Let that timer finish inside act, so it is not
+        // reported as an update that happened outside a test
+        await act(async () => {
+            await new Promise(resolve => setTimeout(resolve, 60));
+        });
+    });
+
     beforeEach(() => {
         jest.clearAllMocks();
         mockParams = { roundId: '1' };

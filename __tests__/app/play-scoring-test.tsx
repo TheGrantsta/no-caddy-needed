@@ -459,7 +459,9 @@ describe('Play screen', () => {
             const { getByTestId, getByText } = render(<Play />);
 
             fireEvent.changeText(getByTestId('course-name-input'), 'St Andrews');
-            fireEvent.press(getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(getByTestId('start-button'));
+            });
 
             await waitFor(() => {
                 expect(mockStartRound).toHaveBeenCalledWith('St Andrews', false, 1);
@@ -1025,7 +1027,9 @@ describe('Play screen', () => {
             const { getByTestId } = render(<Play />);
 
             fireEvent.changeText(getByTestId('course-name-input'), 'St Andrews');
-            fireEvent.press(getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(getByTestId('start-button'));
+            });
 
             await waitFor(() => {
                 expect(mockStartRound).toHaveBeenCalledWith('St Andrews', false, 1);

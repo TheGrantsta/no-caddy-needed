@@ -98,7 +98,9 @@ describe('Practice', () => {
 
             // Trigger the focus effect
             if (capturedFocusEffect) {
-                capturedFocusEffect();
+                act(() => {
+                    capturedFocusEffect?.();
+                });
             }
 
             // Focus effect should have called getAllDrillHistoryService again
@@ -260,12 +262,17 @@ describe('Practice', () => {
             jest.useRealTimers();
         });
 
-        it('onRefreshShowsSpinnerWhileRefreshing', () => {
+        it('onRefreshShowsSpinnerWhileRefreshing', async () => {
             const { UNSAFE_getByType } = render(<Practice />);
+            // Start the refresh without waiting for it to finish, so the spinner is seen while it runs
+            let pendingRefresh: Promise<void> = Promise.resolve();
             act(() => {
-                UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh();
+                pendingRefresh = UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh();
             });
             expect(UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing).toBe(true);
+            await act(async () => {
+                await pendingRefresh;
+            });
         });
 
         it('onRefreshStopsSpinnerWhenRefetchFinishes', async () => {
@@ -276,17 +283,14 @@ describe('Practice', () => {
             expect(UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing).toBe(false);
         });
 
-        it('onRefreshCallsFetchData', () => {
+        it('onRefreshCallsFetchData', async () => {
             const { UNSAFE_getByType } = render(<Practice />);
             const scrollView = UNSAFE_getByType(ScrollView);
 
             const initialCallCount = mockGetAllDrillHistoryService.mock.calls.length;
 
-            act(() => {
-                scrollView.props.refreshControl.props.onRefresh();
-            });
-            act(() => {
-                jest.advanceTimersByTime(750);
+            await act(async () => {
+                await scrollView.props.refreshControl.props.onRefresh();
             });
 
             expect(mockGetAllDrillHistoryService.mock.calls.length).toBeGreaterThan(initialCallCount);

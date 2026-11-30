@@ -191,7 +191,9 @@ describe('Play screen', () => {
             mockStartRound.mockResolvedValue(1);
             mockAddRoundPlayers.mockResolvedValue([1]);
             fireEvent.changeText(utils.getByTestId('course-name-input'), 'Test Course');
-            fireEvent.press(utils.getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(utils.getByTestId('start-button'));
+            });
             await waitFor(() => expect(utils.getByText('Hole 1')).toBeTruthy());
         };
 
@@ -220,7 +222,9 @@ describe('Play screen', () => {
 
             const utils = await resumeAtHole(1, 1);
             await act(async () => {
-                fireEvent.press(utils.getByTestId('next-hole-button'));
+                await act(async () => {
+                    fireEvent.press(utils.getByTestId('next-hole-button'));
+                });
             });
 
             expect(mockAddMultiplayerHoleScores).toHaveBeenCalledWith(
@@ -239,7 +243,9 @@ describe('Play screen', () => {
 
             const utils = await resumeAtHole(1, 1);
             await act(async () => {
-                fireEvent.press(utils.getByTestId('next-hole-button'));
+                await act(async () => {
+                    fireEvent.press(utils.getByTestId('next-hole-button'));
+                });
             });
 
             expect(mockAddMultiplayerHoleScores).toHaveBeenCalledWith(
@@ -355,13 +361,17 @@ describe('Play screen', () => {
             mockStartRound.mockResolvedValue(1);
             mockAddRoundPlayers.mockResolvedValue([1]);
             fireEvent.changeText(utils.getByTestId('course-name-input'), 'Test Course');
-            fireEvent.press(utils.getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(utils.getByTestId('start-button'));
+            });
             await waitFor(() => expect(utils.getByText('Hole 1')).toBeTruthy());
 
             mockAddMultiplayerHoleScores.mockResolvedValue(true);
             mockInsertHoleDeadlySins.mockResolvedValue(undefined);
             mockSaveHoleNote.mockResolvedValue(undefined);
-            fireEvent.press(utils.getByTestId('next-hole-button'));
+            await act(async () => {
+                fireEvent.press(utils.getByTestId('next-hole-button'));
+            });
 
             await waitFor(() => {
                 expect(animSpy).toHaveBeenCalledWith(
@@ -378,14 +388,20 @@ describe('Play screen', () => {
             mockStartRound.mockResolvedValue(1);
             mockAddRoundPlayers.mockResolvedValue([1]);
             fireEvent.changeText(utils.getByTestId('course-name-input'), 'Test Course');
-            fireEvent.press(utils.getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(utils.getByTestId('start-button'));
+            });
             await waitFor(() => expect(utils.getByText('Hole 1')).toBeTruthy());
 
             mockAddMultiplayerHoleScores.mockResolvedValue(true);
             mockInsertHoleDeadlySins.mockResolvedValue(undefined);
             mockSaveHoleNote.mockResolvedValue(undefined);
 
-            fireEvent.press(utils.getByTestId('next-hole-button'));
+            await act(async () => {
+
+                fireEvent.press(utils.getByTestId('next-hole-button'));
+
+            });
 
             expect(utils.getByTestId('next-hole-button')).toBeTruthy();
         });
@@ -398,7 +414,9 @@ describe('Play screen', () => {
 
         const startRoundAndAdvanceToHole = async (getByTestId: any, getByText: any, targetHole: number) => {
             fireEvent.changeText(getByTestId('course-name-input'), 'Test Course');
-            fireEvent.press(getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(getByTestId('start-button'));
+            });
 
             await waitFor(() => {
                 expect(getByText('Hole 1')).toBeTruthy();
@@ -406,7 +424,9 @@ describe('Play screen', () => {
 
             for (let i = 1; i < targetHole; i++) {
                 await act(async () => {
-                    fireEvent.press(getByTestId('next-hole-button'));
+                    await act(async () => {
+                        fireEvent.press(getByTestId('next-hole-button'));
+                    });
                 });
                 await waitFor(() => {
                     expect(getByText(`Hole ${i + 1}`)).toBeTruthy();
@@ -425,7 +445,9 @@ describe('Play screen', () => {
             await startRoundAndAdvanceToHole(getByTestId, getByText, 18);
 
             await act(async () => {
-                fireEvent.press(getByTestId('next-hole-button'));
+                await act(async () => {
+                    fireEvent.press(getByTestId('next-hole-button'));
+                });
             });
 
             // await waitFor(() => {
@@ -453,7 +475,9 @@ describe('Play screen', () => {
             await startRoundAndAdvanceToHole(getByTestId, getByText, 18);
 
             await act(async () => {
-                fireEvent.press(getByTestId('next-hole-button'));
+                await act(async () => {
+                    fireEvent.press(getByTestId('next-hole-button'));
+                });
             });
 
             await waitFor(() => {
@@ -472,7 +496,9 @@ describe('Play screen', () => {
             const { getByTestId } = render(<Play />);
 
             fireEvent.changeText(getByTestId('course-name-input'), 'Test Course');
-            fireEvent.press(getByTestId('start-button'));
+            await act(async () => {
+                fireEvent.press(getByTestId('start-button'));
+            });
 
             await waitFor(() => expect(getByTestId('end-round-button')).toBeTruthy());
 

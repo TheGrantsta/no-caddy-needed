@@ -123,13 +123,15 @@ describe('Tempo training page', () => {
         );
     });
 
-    it('does not save the tempo when Stop is pressed', () => {
+    it('does not save the tempo when Stop is pressed', async () => {
         mockGetSettings.mockReturnValue(settingsWith(96));
         const { getByLabelText } = render(<Tempo />);
 
         fireEvent.press(getByLabelText('Play'));
         mockSaveSettings.mockClear();
-        fireEvent.press(getByLabelText('Stop'));
+        await act(async () => {
+            fireEvent.press(getByLabelText('Stop'));
+        });
 
         expect(mockSaveSettings).not.toHaveBeenCalled();
     });
@@ -227,11 +229,13 @@ describe('Tempo training page', () => {
         expect(getByLabelText('Stop')).toBeTruthy();
     });
 
-    it('togglesBackToPlayWhenStopIsPressed', () => {
+    it('togglesBackToPlayWhenStopIsPressed', async () => {
         const { getByLabelText } = render(<Tempo />);
 
         fireEvent.press(getByLabelText('Play'));
-        fireEvent.press(getByLabelText('Stop'));
+        await act(async () => {
+            fireEvent.press(getByLabelText('Stop'));
+        });
 
         expect(getByLabelText('Play')).toBeTruthy();
     });
@@ -244,11 +248,13 @@ describe('Tempo training page', () => {
         expect(getByTestId('tempo-bpm-value').props.children).toBe(120);
     });
 
-    it('stopsLoopWhenSliderChangedWhilePlaying', () => {
+    it('stopsLoopWhenSliderChangedWhilePlaying', async () => {
         const { getByLabelText, getByTestId } = render(<Tempo />);
 
         fireEvent.press(getByLabelText('Play'));
-        fireEvent(getByTestId('tempo-slider'), 'valueChange', 90);
+        await act(async () => {
+            fireEvent(getByTestId('tempo-slider'), 'valueChange', 90);
+        });
 
         expect(getByLabelText('Play')).toBeTruthy();
     });

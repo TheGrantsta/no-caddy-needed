@@ -175,10 +175,17 @@ describe('RootLayout', () => {
     it('shouldStillHideTheSplashWhenTheReminderTaskFailsToRegister', async () => {
         const { registerOverdueReminderTask } = require('../../service/BackgroundTaskService');
         (registerOverdueReminderTask as jest.Mock).mockRejectedValueOnce(new Error('task manager unavailable'));
+        // The failure is logged as a warning, which is expected here, so it is captured rather than printed
+        const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
 
-        await renderReady();
+        try {
+            await renderReady();
 
-        expect(mockHideAsync).toHaveBeenCalledTimes(1);
+            expect(mockHideAsync).toHaveBeenCalledTimes(1);
+            expect(warnSpy).toHaveBeenCalledWith(expect.objectContaining({ message: 'task manager unavailable' }));
+        } finally {
+            warnSpy.mockRestore();
+        }
     });
 
     it('rendersNetworkStatusWhenReady', async () => {

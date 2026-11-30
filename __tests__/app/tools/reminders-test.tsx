@@ -284,10 +284,15 @@ describe('Reminders screen', () => {
 
         it('onRefreshShowsSpinnerWhileRefreshing', async () => {
             const { UNSAFE_getByType } = await renderReminders();
+            // Start the refresh without waiting for it, so the spinner is seen while it runs
+            let pendingRefresh: Promise<void> = Promise.resolve();
             act(() => {
-                UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh();
+                pendingRefresh = UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh();
             });
             expect(UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing).toBe(true);
+            await act(async () => {
+                await pendingRefresh;
+            });
         });
 
         it('onRefreshStopsSpinnerWhenRefetchFinishes', async () => {
@@ -309,9 +314,8 @@ describe('Reminders screen', () => {
             const { UNSAFE_getByType, getByTestId } = await renderReminders();
             const scrollView = UNSAFE_getByType(ScrollView);
 
-            act(() => {
-                scrollView.props.refreshControl.props.onRefresh();
-                jest.advanceTimersByTime(750);
+            await act(async () => {
+                await scrollView.props.refreshControl.props.onRefresh();
             });
 
             expect(getByTestId('reminder-label-1')).toHaveTextContent('Evening chipping');

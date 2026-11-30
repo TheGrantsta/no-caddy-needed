@@ -10,6 +10,29 @@ jest.mock('./hooks/useStyles', () => ({
     useStyles: () => require('./assets/styles').default,
 }));
 
+// The native iOS wheel cannot be driven by the test renderer. This stand-in is a plain view that reports a change
+// the same way the native picker does, so the wheel's onValueChange runs when a test fires a 'change' event.
+jest.mock('@react-native-picker/picker', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const React = require('react');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { View } = require('react-native');
+    const Picker = ({ testID, selectedValue, onValueChange, children }: any) => {
+        // The same items and selected index the native picker is given, read from its Picker.Item children
+        const items = React.Children.toArray(children).map((child: any) => ({ value: child.props.value, label: child.props.label }));
+        const selectedIndex = items.findIndex((item: { value: unknown }) => item.value === selectedValue);
+        return React.createElement(View, {
+            testID,
+            items,
+            selectedIndex,
+            onChange: (event: { nativeEvent: { newValue: unknown; newIndex: number } }) =>
+                onValueChange?.(event.nativeEvent.newValue, event.nativeEvent.newIndex),
+        });
+    };
+    Picker.Item = () => null;
+    return { Picker };
+});
+
 jest.mock('firebase/app', () => ({
     initializeApp: jest.fn(() => 'MOCK_APP'),
     getApps: jest.fn(() => []),

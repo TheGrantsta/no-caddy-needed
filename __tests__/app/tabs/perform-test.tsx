@@ -112,12 +112,17 @@ describe('Perform', () => {
             jest.useRealTimers();
         });
 
-        it('onRefreshShowsSpinnerWhileRefreshing', () => {
+        it('onRefreshShowsSpinnerWhileRefreshing', async () => {
             const { UNSAFE_getByType } = render(<Perform />);
+            // Start the refresh without waiting for it, so the spinner is seen while it runs
+            let pendingRefresh: Promise<void> = Promise.resolve();
             act(() => {
-                UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh();
+                pendingRefresh = UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh();
             });
             expect(UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing).toBe(true);
+            await act(async () => {
+                await pendingRefresh;
+            });
         });
 
         it('onRefreshStopsSpinnerWhenRefetchFinishes', async () => {

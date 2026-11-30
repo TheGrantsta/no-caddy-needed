@@ -187,7 +187,13 @@ describe('useScorecardEdit', () => {
             result.current.setSelectedDoubleChipReason('poor contact');
         });
 
-        const isValid = result.current.validateSinDetails(clubDistances, true, true, true, true);
+        let isValid = false;
+
+        act(() => {
+
+            isValid = result.current.validateSinDetails(clubDistances, true, true, true, true);
+
+        });
 
         expect(isValid).toBe(true);
         expect(result.current.sinDetailsClubError).toBe(false);

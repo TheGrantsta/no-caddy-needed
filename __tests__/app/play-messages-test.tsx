@@ -9,6 +9,7 @@ import {
     addMultiplayerHoleScoresService,
     getActiveRoundService,
     getAllRoundHistoryService,
+    getCompletedRoundCountService,
     getAllDeadlySinsRoundsService,
     getClubDistancesService,
     addRoundPlayersService,
@@ -43,6 +44,7 @@ jest.mock('../../service/DbService', () => ({
     addMultiplayerHoleScoresService: jest.fn(),
     getActiveRoundService: jest.fn(),
     getAllRoundHistoryService: jest.fn(),
+    getCompletedRoundCountService: jest.fn(() => 0),
     insertHoleDeadlySinsService: jest.fn().mockResolvedValue(true),
     getAllDeadlySinsRoundsService: jest.fn(),
     getClubDistancesService: jest.fn().mockReturnValue([]),
@@ -152,6 +154,7 @@ const mockEndRound = endRoundService as jest.Mock;
 const mockAddMultiplayerHoleScores = addMultiplayerHoleScoresService as jest.Mock;
 const mockGetActiveRound = getActiveRoundService as jest.Mock;
 const mockGetAllRoundHistory = getAllRoundHistoryService as jest.Mock;
+const mockGetCompletedRoundCount = getCompletedRoundCountService as jest.Mock;
 const mockGetAllDeadlySinsRounds = getAllDeadlySinsRoundsService as jest.Mock;
 const mockGetClubDistances = getClubDistancesService as jest.Mock;
 const mockScheduleReminder = scheduleRoundReminder as jest.Mock;
@@ -173,6 +176,7 @@ describe('Play screen', () => {
         jest.clearAllMocks();
         mockGetActiveRound.mockReturnValue(null);
         mockGetAllRoundHistory.mockReturnValue([]);
+        mockGetCompletedRoundCount.mockReturnValue(0);
         mockGetAllDeadlySinsRounds.mockReturnValue([]);
         mockGetClubDistances.mockReturnValue([]);
         mockGetRoundPlayers.mockReturnValue([]);
@@ -263,6 +267,7 @@ describe('Play screen', () => {
                 distancesOnboardingSeen: true,
                 playOnboardingSeen: false,
             });
+            mockGetCompletedRoundCount.mockReturnValue(1);
             mockGetAllRoundHistory.mockReturnValue([
                 { Id: 1, TotalScore: 3, IsCompleted: 1, StartTime: '', EndTime: '', Created_At: '15/06' },
             ]);
@@ -396,6 +401,7 @@ describe('Play screen', () => {
 
         it('checksReviewPromptWithRoundCountWhenScorecardDonePressed', async () => {
             mockGetAllRoundHistory.mockReturnValue([{ Id: 1 }]);
+            mockGetCompletedRoundCount.mockReturnValue(1);
             const { getByTestId } = render(<Play />);
             await completeRoundToScorecard(getByTestId);
 
@@ -406,6 +412,7 @@ describe('Play screen', () => {
 
         it('logsReviewEventWhenPrompted', async () => {
             mockGetAllRoundHistory.mockReturnValue([{ Id: 1 }]);
+            mockGetCompletedRoundCount.mockReturnValue(1);
             mockMaybeRequestReview.mockResolvedValue(true);
             const { getByTestId } = render(<Play />);
             await completeRoundToScorecard(getByTestId);

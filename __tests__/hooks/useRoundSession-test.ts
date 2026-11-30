@@ -4,6 +4,7 @@ import {
     deleteRoundService,
     endRoundService,
     getAllRoundHistoryService,
+    getCompletedRoundCountService,
     getRecentCourseNamesService,
     saveHoleNoteService,
 } from '../../service/DbService';
@@ -16,6 +17,7 @@ jest.mock('../../service/DbService', () => ({
     deleteRoundService: jest.fn(),
     endRoundService: jest.fn(),
     getAllRoundHistoryService: jest.fn(),
+    getCompletedRoundCountService: jest.fn(() => 0),
     getRecentCourseNamesService: jest.fn(),
     saveHoleNoteService: jest.fn(),
 }));
@@ -35,6 +37,7 @@ jest.mock('../../service/RoundSummaryService', () => ({
 const mockDelete = deleteRoundService as jest.Mock;
 const mockEnd = endRoundService as jest.Mock;
 const mockHistory = getAllRoundHistoryService as jest.Mock;
+const mockCompletedCount = getCompletedRoundCountService as jest.Mock;
 const mockRecents = getRecentCourseNamesService as jest.Mock;
 const mockSaveNote = saveHoleNoteService as jest.Mock;
 const mockCancelReminder = cancelRoundReminder as jest.Mock;
@@ -231,7 +234,7 @@ describe('useRoundSession', () => {
 
     describe('finishSummary', () => {
         it('shouldClearTheSummaryReturnToIdleAndRequestAReviewAtTheRoundCount', async () => {
-            mockHistory.mockReturnValue([{}, {}, {}, {}, {}, {}, {}]);
+            mockCompletedCount.mockReturnValue(7);
             mockReview.mockResolvedValue(true);
             const session = renderSession();
             act(() => {

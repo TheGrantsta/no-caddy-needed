@@ -40,6 +40,7 @@ jest.mock('../../service/DbService', () => ({
     addMultiplayerHoleScoresService: jest.fn(),
     getActiveRoundService: jest.fn(),
     getAllRoundHistoryService: jest.fn(),
+    getCompletedRoundCountService: jest.fn(() => 0),
     insertHoleDeadlySinsService: jest.fn().mockResolvedValue(true),
     getAllDeadlySinsRoundsService: jest.fn(),
     getClubDistancesService: jest.fn().mockReturnValue([]),

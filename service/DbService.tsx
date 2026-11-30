@@ -37,6 +37,7 @@ import {
     replaceRoundHoleScores,
     updateRoundTotalScore,
     getAllRoundsWithPlayersAndScores,
+    getCompletedRoundCount,
     getSettings,
     saveSettings,
     getAllPracticeReminders,
@@ -534,8 +535,12 @@ export const getRoundScorecardService = (roundId: number): RoundScorecard | null
 
 export { getActiveRound as getActiveRoundService } from '../database/db';
 
-export const getAllRoundHistoryService = (): Round[] => {
-    return getAllRoundsWithPlayersAndScores().map((row) => ({
+// The completed rounds, newest first; a limit reads only that many
+// How many rounds are completed, for the screens that only need the count
+export const getCompletedRoundCountService = (): number => getCompletedRoundCount();
+
+export const getAllRoundHistoryService = (limit?: number): Round[] => {
+    return getAllRoundsWithPlayersAndScores(limit).map((row) => ({
         Id: row.Id,
         TotalScore: row.TotalScore,
         StrokeTotal: row.UserPlayerId ? (row.StrokeTotal ?? null) : null,

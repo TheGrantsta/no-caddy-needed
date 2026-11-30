@@ -751,6 +751,15 @@ describe('Scorecard screen', () => {
         }, 15000);
     });
 
+    describe('round history for the pager', () => {
+        it('shouldAskForOnlyTheRoundsThePagerCanShow', () => {
+            mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);
+            render(<ScorecardScreen />);
+
+            expect(mockGetAllRoundHistory).toHaveBeenCalledWith(10);
+        });
+    });
+
     describe('re-rendering while editing a round', () => {
         it('shouldNotReadEachHolesSinsAndPuttingAgainOnAnUnrelatedRerender', () => {
             mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);

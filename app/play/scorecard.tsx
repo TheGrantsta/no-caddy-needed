@@ -643,7 +643,7 @@ export default function ScorecardScreen() {
     // Read once per round opened, not on every swipe (each swipe re-renders this screen).
     // The pager only needs each round's Id; a round opened from outside the recent list gets a placeholder.
     const { rounds, initialIndex } = useMemo(() => {
-        const history = (getAllRoundHistoryService() ?? []).slice(0, MAX_PAGER_ROUNDS);
+        const history = (getAllRoundHistoryService(MAX_PAGER_ROUNDS) ?? []).slice(0, MAX_PAGER_ROUNDS);
         const foundIndex = history.findIndex(r => String(r.Id) === roundId);
         const pagerRounds: { Id: number }[] = foundIndex >= 0 ? history : [{ Id: Number(roundId) }];
         return { rounds: pagerRounds, initialIndex: foundIndex >= 0 ? foundIndex : 0 };

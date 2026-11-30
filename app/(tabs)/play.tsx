@@ -15,7 +15,7 @@ import {
     getWedgeChartService,
     addMultiplayerHoleScoresService,
     getActiveRoundService,
-    getAllRoundHistoryService,
+    getCompletedRoundCountService,
     insertHoleDeadlySinsService,
     getHoleDeadlySinsService,
     getHoleScoresService,
@@ -185,12 +185,11 @@ export default function Play() {
                 setPlayers(roundPlayers);
             }
         }
-        const history = getAllRoundHistoryService();
         setRecentCourseNames(getRecentCourseNamesService());
 
         const currentSettings = getSettingsService();
         setSettings(currentSettings);
-        if (!currentSettings.playOnboardingSeen && history.length === 0 && !activeRound) {
+        if (!currentSettings.playOnboardingSeen && getCompletedRoundCountService() === 0 && !activeRound) {
             setShowOnboarding(true);
         }
     }, [setShowOnboarding, setPlayers, setRecentCourseNames]);

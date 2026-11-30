@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import {
     deleteRoundService,
     endRoundService,
-    getAllRoundHistoryService,
+    getCompletedRoundCountService,
     getRecentCourseNamesService,
     RoundPlayer,
     saveHoleNoteService,
@@ -93,7 +93,7 @@ export function useRoundSession({ currentHole, skipStatsFlow, resetHoleState, sh
         setRoundSummary(null);
         resetSession();
         // Ask for a review from the 7th completed round, then every 6th (7, 13, 19, …).
-        const roundCount = getAllRoundHistoryService().length;
+        const roundCount = getCompletedRoundCountService();
         const prompted = await maybeRequestRoundReviewService(roundCount);
         if (prompted) {
             logEvent('review_requested', { roundNumber: roundCount });

@@ -955,7 +955,15 @@ export const updatePracticeReminderNotificationId = async (id: number, notificat
     }
 };
 
-export const getAllRoundsWithPlayersAndScores = () => {
+// Number of completed rounds, read without loading their rows
+export const getCompletedRoundCount = (): number => {
+    const rows = getSyncDb().getAllSync<{ RoundCount: number }>('SELECT COUNT(*) AS RoundCount FROM Rounds WHERE IsCompleted = 1;');
+    return rows[0]?.RoundCount ?? 0;
+};
+
+// Completed rounds, newest first. A limit reads only that many rounds, for screens that show a short list.
+export const getAllRoundsWithPlayersAndScores = (limit?: number) => {
+    const limitClause = limit !== undefined ? ` LIMIT ${Math.max(0, Math.floor(limit))}` : '';
     const sql = `
         SELECT
             r.Id, r.TotalScore, r.StartTime, r.EndTime, r.IsCompleted, r.CourseName, r.Created_At, r.IsScoreOnly,
@@ -967,7 +975,7 @@ export const getAllRoundsWithPlayersAndScores = () => {
         LEFT JOIN RoundHoleScores rhs ON rhs.RoundId = r.Id
         WHERE r.IsCompleted = 1
         GROUP BY r.Id
-        ORDER BY r.Id DESC;
+        ORDER BY r.Id DESC${limitClause};
     `;
     return getSyncDb().getAllSync<RoundWithPlayersRow>(sql);
 };

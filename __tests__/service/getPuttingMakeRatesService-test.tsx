@@ -126,7 +126,7 @@ describe('getPuttingMakeRatesService', () => {
         expect(bucket4!.putts).toBe(1);
     });
 
-    it('buckets distances correctly', () => {
+    it('buckets a distance into the first row at or above it, the same rule the proximity chart uses', () => {
         mockGetAllPuttingStatsWithThreePutts.mockReturnValue([
             { FirstPuttDistance: 21, SecondPuttDistance: 0, ThreePutts: 0 },
             { FirstPuttDistance: 24, SecondPuttDistance: 0, ThreePutts: 0 },
@@ -137,8 +137,19 @@ describe('getPuttingMakeRatesService', () => {
         const bucket20 = result.find(r => r.distance === 20);
         const bucket25 = result.find(r => r.distance === 25);
 
-        expect(bucket20!.makeRate).toBe('100%');
+        expect(bucket20!.makeRate).toBe('-');
         expect(bucket25!.makeRate).toBe('100%');
+        expect(bucket25!.putts).toBe(3);
+    });
+
+    it('keeps an exact row distance in its own row', () => {
+        mockGetAllPuttingStatsWithThreePutts.mockReturnValue([
+            { FirstPuttDistance: 20, SecondPuttDistance: 0, ThreePutts: 0 },
+        ]);
+
+        const result = getPuttingMakeRatesService();
+
+        expect(result.find(r => r.distance === 20)!.putts).toBe(1);
     });
 
     it('rounds percentages correctly', () => {

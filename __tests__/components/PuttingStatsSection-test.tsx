@@ -95,6 +95,16 @@ describe('PuttingStatsSection', () => {
         expect(getByTestId('putting-pga-marker-10')).toHaveStyle({ left: '41%' });
     });
 
+    it('keeps the 1 ft PGA marker inside the bar, so it is not clipped at the 100% edge', () => {
+        const { getPuttingMakeRatesService } = require('../../service/DbService');
+        getPuttingMakeRatesService.mockReturnValueOnce([{ distance: 1, makeRate: '60%', putts: 2 }]);
+        const { getByTestId } = render(
+            <PuttingStatsSection fadeAnim={new Animated.Value(1)} slideAnim={new Animated.Value(0)} />
+        );
+
+        expect(getByTestId('putting-pga-marker-1')).toHaveStyle({ left: '99%' });
+    });
+
     it('shouldNotRecalculateTheMakeRatesWhenTheRoundsDoNotChange', () => {
         const { getPuttingMakeRatesService } = require('../../service/DbService');
         getPuttingMakeRatesService.mockClear();

@@ -230,14 +230,17 @@ export const getPuttingStatsService = (roundId: number, holeNumber: number): Put
 
 const PUTTING_DISTANCE_BUCKETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 25, 30, 35, 40, 45, 50];
 
-const bucketPuttingDistance = (distance: number): number | null => {
-    let bucket: number | null = null;
-    for (const b of PUTTING_DISTANCE_BUCKETS) {
-        if (distance >= b) bucket = b;
-        else break;
+// A row's label is the distance it goes "up to": a putt is counted in the first row at or above its distance.
+// Distances under a foot are not counted, and anything past the last row is counted in the last row.
+const bucketForDistance = (distance: number, buckets: number[]): number | null => {
+    if (distance < 1) return null;
+    for (const b of buckets) {
+        if (distance <= b) return b;
     }
-    return bucket;
+    return buckets[buckets.length - 1];
 };
+
+const bucketPuttingDistance = (distance: number): number | null => bucketForDistance(distance, PUTTING_DISTANCE_BUCKETS);
 
 export type PuttingMakeRate = {
     distance: number;
@@ -310,13 +313,7 @@ export const getUpAndDownRateService = (roundIds?: Set<number>): UpAndDownRate =
 
 const PROXIMITY_DISTANCE_BUCKETS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 25, 30, 35, 40, 45, 50];
 
-const bucketProximityDistance = (distance: number): number | null => {
-    if (distance < 1) return null;
-    for (const b of PROXIMITY_DISTANCE_BUCKETS) {
-        if (distance <= b) return b;
-    }
-    return PROXIMITY_DISTANCE_BUCKETS[PROXIMITY_DISTANCE_BUCKETS.length - 1];
-};
+const bucketProximityDistance = (distance: number): number | null => bucketForDistance(distance, PROXIMITY_DISTANCE_BUCKETS);
 
 export type PuttingProximity = {
     distance: number;

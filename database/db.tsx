@@ -340,6 +340,24 @@ export const initialize = async () => {
         WHERE PuttCount IS NULL
     `);
 
+    // Work out the green flag for every saved putting row from the signed-in player's score and the putt count, using the
+    // same rule as the hole screen: a green needs at least one putt, and score minus putts at most par minus two.
+    // Rows saved before the flag existed all read 0, so they are recalculated here. The result depends only on stored
+    // values, so running it on every launch gives the same answer.
+    syncDb.execSync(`
+        UPDATE PuttingStats SET GreenInRegulation = CASE WHEN PuttCount > 0 AND EXISTS (
+            SELECT 1 FROM RoundHoleScores rhs
+            JOIN RoundPlayers rp ON rp.Id = rhs.RoundPlayerId
+            WHERE rhs.RoundId = PuttingStats.RoundId AND rhs.HoleNumber = PuttingStats.HoleNumber
+              AND rp.IsUser = 1 AND rhs.Score - PuttingStats.PuttCount <= rhs.HolePar - 2
+        ) THEN 1 ELSE 0 END
+        WHERE PuttCount IS NOT NULL AND EXISTS (
+            SELECT 1 FROM RoundHoleScores rhs
+            JOIN RoundPlayers rp ON rp.Id = rhs.RoundPlayerId
+            WHERE rhs.RoundId = PuttingStats.RoundId AND rhs.HoleNumber = PuttingStats.HoleNumber AND rp.IsUser = 1
+        )
+    `);
+
     // Infer IsScoreOnly for existing rounds based on whether putting stats were recorded.
     // If a round has no putting stats (putts = 0), it was played in score-only mode.
     syncDb.execSync(`

@@ -402,6 +402,23 @@ describe('Settings table column migration', () => {
         expect(sinIndexAt).toBeGreaterThan(sinDedupeAt);
     });
 
+    it('backfills the green flag from the saved score and putt count, and only where a score exists', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        const sqls = mockExecSync.mock.calls.map((call: string[]) => call[0]);
+        const greenBackfill = sqls.find((sql: string) => sql.includes('UPDATE PuttingStats SET GreenInRegulation'));
+        expect(greenBackfill).toBeDefined();
+        // A chip-in (no putts) is never a green, as on the hole screen
+        expect(greenBackfill).toMatch(/CASE WHEN PuttCount > 0/);
+        // The score comes from the signed-in player's row for that hole, against par minus two
+        expect(greenBackfill).toMatch(/rp\.IsUser = 1/);
+        expect(greenBackfill).toMatch(/rhs\.Score - PuttingStats\.PuttCount <= rhs\.HolePar - 2/);
+        // Only rows with a putt count and a score are rewritten; the rest keep what they have
+        expect(greenBackfill).toMatch(/WHERE PuttCount IS NOT NULL AND EXISTS/);
+    });
+
     it('backfills the putt count for holes saved before it was stored, and only those', async () => {
         mockGetAllSync.mockReturnValue([]);
 

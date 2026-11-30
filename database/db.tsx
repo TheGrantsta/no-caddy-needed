@@ -615,7 +615,8 @@ export const insertRound = async (courseName: string, isScoreOnly: boolean, star
 };
 
 export const updateRoundStartTime = async (roundId: number, startTime: string): Promise<boolean> => {
-    return runStatement('db.updateRoundStartTime', 'UPDATE Rounds SET StartTime = $StartTime WHERE Id = $Id;', { $StartTime: startTime, $Id: roundId });
+    // The saved date moves with the start time, so history, the year filter and the trends show the edited date
+    return runStatement('db.updateRoundStartTime', 'UPDATE Rounds SET StartTime = $StartTime, Created_At = $StartTime WHERE Id = $Id;', { $StartTime: startTime, $Id: roundId });
 };
 
 export const updateRound = async (roundId: number, totalScore: number): Promise<boolean> => {

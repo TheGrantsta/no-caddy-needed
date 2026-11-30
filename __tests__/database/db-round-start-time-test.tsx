@@ -41,7 +41,7 @@ describe('updateRoundStartTime', () => {
         await updateRoundStartTime(7, '2026-11-11T10:00:00.000Z');
 
         const [sql] = mockPrepareAsync.mock.calls[0];
-        expect(sql).toMatch(/UPDATE Rounds SET StartTime = \$StartTime WHERE Id = \$Id/);
+        expect(sql).toMatch(/UPDATE Rounds SET StartTime = \$StartTime, Created_At = \$StartTime WHERE Id = \$Id/);
         expect(mockStatementExecuteAsync).toHaveBeenCalledWith({ $StartTime: '2026-11-11T10:00:00.000Z', $Id: 7 });
     });
 

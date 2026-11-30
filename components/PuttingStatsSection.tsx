@@ -55,7 +55,8 @@ export default function PuttingStatsSection({
                                     <View style={[s.barBackground, { width: `${100 - percentOf(row.makeRate)}%` }]} />
                                     <View
                                         testID={`putting-pga-marker-${row.distance}`}
-                                        style={[styles.pgaMarker, { left: `${percentOf(formatPgaRate(row.distance))}%` }]}
+                                        // Capped just short of the edge: the bar clips anything placed past it, which hid the 100% (1 ft) marker
+                                        style={[styles.pgaMarker, { left: `${Math.min(percentOf(formatPgaRate(row.distance)), 99)}%` }]}
                                     />
                                 </View>
                             </View>

@@ -742,13 +742,12 @@ describe('Scorecard screen', () => {
             fireEvent.press(getByTestId('edit-scorecard-button'));
             fireEvent.press(getByTestId('edit-round-save-button'));
 
-            // Waits longer than the default: the save and the return to the round view can lag under a full-suite load
-            await waitFor(() => {
-                expect(queryByTestId('edit-round-save-button')).toBeNull();
-            }, { timeout: 5000 });
+            // Wait for the save itself, then for the screen to leave edit mode, so a failure names the step that stalled
+            await waitFor(() => expect(mockUpdateScorecard).toHaveBeenCalledWith(1, [], []));
+            await waitFor(() => expect(getByTestId('edit-scorecard-button')).toBeTruthy());
+            expect(queryByTestId('edit-round-save-button')).toBeNull();
             expect(mockReplaceHoleDeadlySinsService).not.toHaveBeenCalled();
-            expect(mockUpdateScorecard).toHaveBeenCalledWith(1, [], []);
-        }, 15000);
+        });
     });
 
     describe('round history for the pager', () => {

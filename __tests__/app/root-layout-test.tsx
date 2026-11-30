@@ -149,6 +149,38 @@ describe('RootLayout', () => {
         expect(mockHideAsync).toHaveBeenCalledTimes(1);
     });
 
+    it('shouldKeepTheSplashUpUntilTheMinimumTimeHasPassedWhenSetupIsFast', async () => {
+        render(<RootLayout />);
+        await act(async () => { });
+
+        await act(async () => { jest.advanceTimersByTime(500); });
+        expect(mockHideAsync).not.toHaveBeenCalled();
+
+        await act(async () => { jest.advanceTimersByTime(500); });
+        expect(mockHideAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('shouldHideTheSplashAsSoonAsSetupFinishesWhenItTakesLongerThanTheMinimum', async () => {
+        let finishSetup: () => void = () => {};
+        mockInitialize.mockReturnValueOnce(new Promise<void>(resolve => { finishSetup = resolve; }));
+        render(<RootLayout />);
+        await act(async () => { jest.advanceTimersByTime(2000); });
+        expect(mockHideAsync).not.toHaveBeenCalled();
+
+        await act(async () => { finishSetup(); });
+        // No extra wait is added once the minimum time has already passed
+        expect(mockHideAsync).toHaveBeenCalledTimes(1);
+    });
+
+    it('shouldStillHideTheSplashWhenTheReminderTaskFailsToRegister', async () => {
+        const { registerOverdueReminderTask } = require('../../service/BackgroundTaskService');
+        (registerOverdueReminderTask as jest.Mock).mockRejectedValueOnce(new Error('task manager unavailable'));
+
+        await renderReady();
+
+        expect(mockHideAsync).toHaveBeenCalledTimes(1);
+    });
+
     it('rendersNetworkStatusWhenReady', async () => {
         const { getByTestId } = await renderReady();
         expect(getByTestId('network-status')).toBeTruthy();

@@ -289,6 +289,9 @@ function ThemedApp() {
   );
 }
 
+// Minimum time the splash logo stays on screen, measured from the start of setup
+const SPLASH_MIN_MS = 1000;
+
 export default function RootLayout() {
   const [appIsReady, , setAppIsReady] = useToggle(false);
   useFonts({
@@ -298,11 +301,16 @@ export default function RootLayout() {
   useEffect(() => {
     async function prepareApp() {
       try {
-        // Initialize database first
+        // The splash stays up for at least SPLASH_MIN_MS from the start of setup; slower setup adds no extra wait
+        const startedAt = Date.now();
         await initialize();
-        await registerOverdueReminderTask();
+        // Nothing waits on the reminder task, so a slow or failed registration does not hold up the first screen
+        registerOverdueReminderTask().catch(error => console.warn(error));
 
-        await new Promise(resolve => setTimeout(resolve, 3000));
+        const remaining = SPLASH_MIN_MS - (Date.now() - startedAt);
+        if (remaining > 0) {
+            await new Promise(resolve => setTimeout(resolve, remaining));
+        }
         await SplashScreen.hideAsync();
       } catch (e) {
         console.warn(e);

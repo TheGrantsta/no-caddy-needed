@@ -67,6 +67,20 @@ import { isTripleBogeyOrWorse } from '../../utils/scoring';
 import { hasSinDetails } from '../../utils/deadlySins';
 import { puttCountFor, type PuttCount } from '../../utils/puttingEntry';
 
+// Everything on the hole screen for one hole, kept while the user moves between holes. It is written only by Next.
+type HoleScoresData = { holeNumber: number; holePar: number; scores: { playerId: number; playerName: string; score: number }[] };
+type HoleDraft = {
+    holeData: HoleScoresData;
+    note: string;
+    sins: DeadlySinsValues;
+    putting: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; putts?: PuttCount } | null;
+    offTee?: string;
+    penalty?: string;
+    bogeys?: string;
+    doubleChip?: string;
+};
+const draftKey = (roundId: number, holeNumber: number) => `${roundId}:${holeNumber}`;
+
 const BAD_HOLE_MESSAGES = [
     'A triple bogey isn\'t the end of the round — plenty of golf left.',
     'Shake it off — reset and go get the next one.',
@@ -439,17 +453,50 @@ export default function Play() {
         return isTripleBogeyOrWorse(userScore, holeData.holePar);
     };
 
+    // Changes made on holes the user has left with Previous, kept until Next saves them. Cleared when Next saves a hole.
+    const holeDraftsRef = useRef(new Map<string, HoleDraft>());
+
+    const captureHoleDraft = (): HoleDraft => ({
+        holeData: currentHoleData ?? buildDefaultHoleData(),
+        note: currentNoteText,
+        sins: deadlySinsValues,
+        putting: puttingStats,
+        offTee: selectedOffTeeClub,
+        penalty: selectedPenaltyType,
+        bogeys: selectedBogeysClub,
+        doubleChip: selectedDoubleChipReason,
+    });
+
+    // Shows a hole: its unsaved draft if there is one, otherwise what was saved for it
+    const showHole = (holeNumber: number) => {
+        const draft = activeRoundId ? holeDraftsRef.current.get(draftKey(activeRoundId, holeNumber)) : undefined;
+        if (draft) {
+            setCurrentHole(holeNumber);
+            resetForNewHole();
+            setCurrentNoteText(draft.note);
+            setCurrentHoleData(draft.holeData);
+            setDeadlySinsValues(draft.sins);
+            setPuttingStats(draft.putting);
+            setSelectedOffTeeClub(draft.offTee);
+            setSelectedPenaltyType(draft.penalty);
+            setSelectedBogeysClub(draft.bogeys);
+            setSelectedDoubleChipReason(draft.doubleChip);
+            return;
+        }
+        setCurrentNoteText(courseNotes[holeNumber] ?? '');
+        setCurrentHole(holeNumber);
+        setCurrentHoleData(loadHoleForScore(holeNumber));
+        resetForNewHole();
+        loadHoleEntry(holeNumber, activeRoundId);
+    };
+
     const advanceHoleOrEndRound = () => {
         if (isLastHole) {
             setShowEndRoundConfirm(true);
         } else {
             const nextHole = nextHoleInRound(currentHole, roundStartHole);
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setCurrentNoteText(courseNotes[nextHole] ?? '');
-            setCurrentHole(nextHole);
-            setCurrentHoleData(loadHoleForScore(nextHole));
-            resetForNewHole();
-            loadHoleEntry(nextHole, activeRoundId);
+            showHole(nextHole);
         }
     };
 
@@ -462,16 +509,11 @@ export default function Play() {
         navDirectionRef.current = 'previous';
         if (isFirstHoleOfRound(currentHole, roundStartHole)) return;
 
-        // Keep whatever was entered on this hole, then show the previous hole with its saved entries
-        const { holeNumber, holePar, scores } = currentHoleData || buildDefaultHoleData();
-        await saveHoleEntry(holeNumber, holePar, scores);
+        // Going back saves nothing. What was entered here is kept as a draft and written when Next is pressed on this hole.
+        if (activeRoundId) holeDraftsRef.current.set(draftKey(activeRoundId, currentHole), captureHoleDraft());
         const prevHole = previousHoleInRound(currentHole, roundStartHole);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setCurrentNoteText(courseNotes[prevHole] ?? '');
-        setCurrentHole(prevHole);
-        setCurrentHoleData(loadHoleForScore(prevHole));
-        resetForNewHole();
-        loadHoleEntry(prevHole);
+        showHole(prevHole);
     };
 
     // A second tap while a hole is still saving would write that hole twice, so it waits for the first to finish
@@ -504,6 +546,7 @@ export default function Play() {
 
         const { holeNumber, holePar, scores } = currentHoleData || buildDefaultHoleData();
         const saved = await saveHoleEntry(holeNumber, holePar, scores);
+        if (saved && activeRoundId) holeDraftsRef.current.delete(draftKey(activeRoundId, currentHole));
         if (!saved) {
             showError('Could not save hole');
             return;

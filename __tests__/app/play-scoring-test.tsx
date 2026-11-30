@@ -738,6 +738,57 @@ describe('Play screen', () => {
                 expect(mockAddMultiplayerHoleScores).toHaveBeenCalledTimes(1);
             });
 
+            describe('going back to review or change a hole', () => {
+                let savedSettings: unknown;
+                beforeEach(() => {
+                    const mockGetSettings = getSettingsService as jest.Mock;
+                    savedSettings = mockGetSettings();
+                    mockGetSettings.mockReturnValue({ ...(savedSettings as object), skipStatsFlowEnabled: true });
+                    mockStartRound.mockResolvedValue(1);
+                    mockAddRoundPlayers.mockResolvedValue([1]);
+                    mockAddMultiplayerHoleScores.mockResolvedValue(true);
+                });
+
+                afterEach(() => {
+                    (getSettingsService as jest.Mock).mockReturnValue(savedSettings);
+                });
+
+                it('shouldNotSaveAHoleWhenPreviousIsPressed', async () => {
+                    const { getByTestId, getByText } = render(<Play />);
+                    await startFullRound(getByTestId);
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+                    mockAddMultiplayerHoleScores.mockClear();
+
+                    await act(async () => { fireEvent.press(getByTestId('previous-hole-button')); });
+
+                    await waitFor(() => expect(getByText('Hole 1')).toBeTruthy());
+                    expect(mockAddMultiplayerHoleScores).not.toHaveBeenCalled();
+                });
+
+                it('shouldKeepAChangeMadeBeforePreviousAndSaveItWhenNextIsPressedOnThatHole', async () => {
+                    const { getByTestId, getByText } = render(<Play />);
+                    await startFullRound(getByTestId);
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+
+                    fireEvent.press(getByTestId('increment-1'));
+                    await act(async () => { fireEvent.press(getByTestId('previous-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 1')).toBeTruthy());
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+
+                    // The change is still on screen, as entered, before it has been saved
+                    expect(getByTestId('player-score-1').props.children).toBe(5);
+
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 3')).toBeTruthy());
+                    expect(mockAddMultiplayerHoleScores).toHaveBeenLastCalledWith(
+                        1, 2, 4, expect.arrayContaining([expect.objectContaining({ playerId: 1, score: 5 })]),
+                    );
+                });
+            });
+
             it('shouldNotAdvanceWhenNextPressedWithoutAFirstPutt', async () => {
                 mockStartRound.mockResolvedValue(1);
                 mockAddRoundPlayers.mockResolvedValue([1]);

@@ -4,6 +4,7 @@ import { Modal, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useStyles } from '../hooks/useStyles';
 import { useThemeColours } from '../context/ThemeContext';
 import WindPopover from './WindPopover';
+import { useCompassHeading } from '../hooks/useWind';
 import { isFirstHoleOfRound, nextHoleInRound, previousHoleInRound } from '@/utils/holeOrder';
 import { NextStepButton, PreviousStepButton } from './StepButtons';
 
@@ -27,7 +28,6 @@ export default function HoleNavigationControls({
     onPreviousHole,
     onNextHole,
     wind,
-    heading = 0,
 }: Props) {
     const styles = useStyles();
     const colours = useThemeColours();
@@ -35,6 +35,8 @@ export default function HoleNavigationControls({
     const [windOpen, setWindOpen] = useState(false);
 
     const hasWind = wind != null && wind.directionFrom != null && wind.speedMph != null;
+    // The compass runs only while the wind pop-up is open, so the bar does not re-render as the phone turns
+    const heading = useCompassHeading(windOpen && hasWind);
 
     const bar = (
         <View testID="hole-nav-bar" style={styles.holeScreen.bottomBar}>

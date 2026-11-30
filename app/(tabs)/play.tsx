@@ -143,7 +143,7 @@ export default function Play() {
     const [showBagSheet, setShowBagSheet] = useState(false);
     const [bagClubs, setBagClubs] = useState<ClubDistance[]>([]);
     const [bagWedges, setBagWedges] = useState<WedgeChartData>({ distanceNames: [], clubs: [] });
-    const { wind, heading, refreshWind } = useWind();
+    const { wind, refreshWind } = useWind();
 
     const SECTION_ORDER = ['play-score'];
     const {
@@ -729,7 +729,6 @@ export default function Play() {
                                     onPreviousHole={handlePreviousHole}
                                     onNextHole={handleNextHole}
                                     wind={wind}
-                                    heading={heading}
                                 />
                             )}
 

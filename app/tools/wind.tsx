@@ -18,7 +18,7 @@ export default function Wind() {
     const styles = useStyles();
     const router = useRouter();
     const { landscapePadding } = useOrientation();
-    const { wind, heading, refreshWind, locationIssue } = useWind();
+    const { wind, heading, refreshWind, locationIssue } = useWind({ trackHeading: true });
 
     useFocusEffect(
         useCallback(() => {

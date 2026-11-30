@@ -39,6 +39,7 @@ jest.mock('../../../service/DbService', () => ({
 
 jest.mock('../../../hooks/useWind', () => ({
     useWind: () => ({ wind: mockWindValue, heading: 0, refreshWind: mockRefreshWind, locationIssue: mockLocationIssue }),
+    useCompassHeading: () => 0,
 }));
 
 

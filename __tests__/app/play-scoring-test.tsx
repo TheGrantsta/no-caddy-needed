@@ -141,6 +141,7 @@ const mockRefreshWind = jest.fn();
 let mockWindValue: { directionFrom: number; speedMph: number } | null = { directionFrom: 270, speedMph: 12 };
 jest.mock('../../hooks/useWind', () => ({
     useWind: () => ({ wind: mockWindValue, heading: 0, refreshWind: mockRefreshWind }),
+    useCompassHeading: () => 0,
 }));
 
 jest.mock('react-native-gesture-handler', () => {

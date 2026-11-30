@@ -1,7 +1,7 @@
 import { renderHook, act, waitFor } from '@testing-library/react-native';
 import * as Location from 'expo-location';
 import { fetchWind } from '../../service/WeatherService';
-import { useWind } from '../../hooks/useWind';
+import { useWind, useCompassHeading } from '../../hooks/useWind';
 
 jest.mock('expo-location', () => ({
     requestForegroundPermissionsAsync: jest.fn(),
@@ -49,8 +49,15 @@ describe('useWind', () => {
         expect(result.current.locationIssue).toBeNull();
     });
 
-    it('requestsPermissionAndSubscribesToHeadingOnMount', async () => {
+    it('doesNotSubscribeToTheCompassUnlessHeadingIsTracked', async () => {
         renderHook(() => useWind());
+        await act(async () => {});
+
+        expect(mockWatchHeading).not.toHaveBeenCalled();
+    });
+
+    it('requestsPermissionAndSubscribesToHeadingOnMount', async () => {
+        renderHook(() => useWind({ trackHeading: true }));
         await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
         expect(mockRequestPermission).toHaveBeenCalled();
     });
@@ -62,7 +69,7 @@ describe('useWind', () => {
             return { remove: jest.fn() };
         });
 
-        const { result } = renderHook(() => useWind());
+        const { result } = renderHook(() => useWind({ trackHeading: true }));
         await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
 
         act(() => headingCb({ trueHeading: 123, magHeading: 120 }));
@@ -76,7 +83,7 @@ describe('useWind', () => {
             return { remove: jest.fn() };
         });
 
-        const { result } = renderHook(() => useWind());
+        const { result } = renderHook(() => useWind({ trackHeading: true }));
         await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
 
         act(() => headingCb({ trueHeading: -1, magHeading: 200 }));
@@ -208,6 +215,74 @@ describe('useWind', () => {
 
             expect(result.current.locationIssue).toBeNull();
             expect(result.current.wind).toEqual({ directionFrom: 270, speedMph: 12 });
+        });
+    });
+
+    describe('useCompassHeading', () => {
+        const headingFeed = () => {
+            let headingCb: (h: { trueHeading: number; magHeading: number }) => void = () => {};
+            mockWatchHeading.mockImplementation(async (cb: any) => {
+                headingCb = cb;
+                return { remove: jest.fn() };
+            });
+            return () => headingCb;
+        };
+
+        it('subscribesOnlyWhileEnabled', async () => {
+            const { rerender } = renderHook(({ on }) => useCompassHeading(on), { initialProps: { on: false } });
+            await act(async () => {});
+            expect(mockWatchHeading).not.toHaveBeenCalled();
+
+            rerender({ on: true });
+            await waitFor(() => expect(mockWatchHeading).toHaveBeenCalledTimes(1));
+        });
+
+        it('ignoresHeadingChangesUnderFiveDegrees', async () => {
+            const feed = headingFeed();
+            const { result } = renderHook(() => useCompassHeading(true));
+            await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
+
+            act(() => feed()({ trueHeading: 100, magHeading: 100 }));
+            act(() => feed()({ trueHeading: 102, magHeading: 102 }));
+
+            expect(result.current).toBe(100);
+        });
+
+        it('followsAHeadingChangeOfFiveDegreesOrMore', async () => {
+            const feed = headingFeed();
+            const { result } = renderHook(() => useCompassHeading(true));
+            await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
+
+            act(() => feed()({ trueHeading: 100, magHeading: 100 }));
+            act(() => feed()({ trueHeading: 105, magHeading: 105 }));
+
+            expect(result.current).toBe(105);
+        });
+
+        it('treatsAHeadingNearNorthAsCloseAcrossTheWrap', async () => {
+            const feed = headingFeed();
+            const { result } = renderHook(() => useCompassHeading(true));
+            await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
+
+            // Start from 90 so the move to 358 is a real change; 358 to 2 is only 4 degrees across north
+            act(() => feed()({ trueHeading: 90, magHeading: 90 }));
+            act(() => feed()({ trueHeading: 358, magHeading: 358 }));
+            act(() => feed()({ trueHeading: 2, magHeading: 2 }));
+            expect(result.current).toBe(358);
+
+            act(() => feed()({ trueHeading: 3, magHeading: 3 }));
+            expect(result.current).toBe(3);
+        });
+
+        it('removesTheSubscriptionWhenDisabled', async () => {
+            const remove = jest.fn();
+            mockWatchHeading.mockResolvedValue({ remove });
+            const { rerender } = renderHook(({ on }) => useCompassHeading(on), { initialProps: { on: true } });
+            await waitFor(() => expect(mockWatchHeading).toHaveBeenCalled());
+
+            rerender({ on: false });
+
+            expect(remove).toHaveBeenCalled();
         });
     });
 });

@@ -24,23 +24,66 @@ try {
     // Native module not available (e.g. Expo Go without a dev build)
 }
 
+// Heading changes smaller than this are ignored, so a steady compass does not re-render the screen
+const HEADING_THRESHOLD_DEGREES = 5;
+
+// True when the heading has moved far enough to be worth showing, counting the short way round north
+const headingMoved = (from: number, to: number) => {
+    const difference = Math.abs(to - from) % 360;
+    return Math.min(difference, 360 - difference) >= HEADING_THRESHOLD_DEGREES;
+};
+
 /**
- * Provides local wind data and the device compass heading for the wind indicator.
- * - Subscribes to the compass heading continuously (true heading, falling back to magnetic).
+ * The device compass heading (true heading, falling back to magnetic), subscribed only while `enabled`.
+ * Callers that do not show the heading leave it disabled, so the compass does not re-render them.
+ */
+export const useCompassHeading = (enabled: boolean): number => {
+    const [heading, setHeading] = useState(0);
+
+    useEffect(() => {
+        if (!enabled || !Location) return;
+        let subscription: { remove: () => void } | null = null;
+        let cancelled = false;
+
+        (async () => {
+            try {
+                const watch = await Location.watchHeadingAsync((h) => {
+                    const next = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+                    setHeading(previous => (headingMoved(previous, next) ? next : previous));
+                });
+                if (cancelled) {
+                    watch.remove();
+                } else {
+                    subscription = watch;
+                }
+            } catch (e) {
+                devWarn('failed to start compass heading watch:', e);
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+            subscription?.remove();
+        };
+    }, [enabled]);
+
+    return heading;
+};
+
+/**
+ * Provides local wind data for the wind indicator.
+ * - The compass heading is only tracked when `trackHeading` is set (the Wind tool needs it).
  * - `refreshWind()` fetches the latest wind for the current GPS position.
  * - On any failure (permission denied, no GPS, offline, API down) the previous
  *   wind value is retained rather than cleared.
  * - Detects and reports specific location issues: services disabled vs permission denied.
  */
-export const useWind = () => {
+export const useWind = ({ trackHeading = false }: { trackHeading?: boolean } = {}) => {
     const [wind, setWind] = useState<Wind | null>(null);
-    const [heading, setHeading] = useState(0);
     const [locationIssue, setLocationIssue] = useState<'servicesDisabled' | 'permissionDenied' | null>(null);
+    const heading = useCompassHeading(trackHeading);
 
     useEffect(() => {
-        let subscription: { remove: () => void } | null = null;
-        let cancelled = false;
-
         (async () => {
             if (!Location) {
                 devWarn('expo-location module unavailable — wind indicator disabled');
@@ -60,19 +103,10 @@ export const useWind = () => {
                     return;
                 }
                 setLocationIssue(null);
-                if (cancelled) return;
-                subscription = await Location.watchHeadingAsync((h) => {
-                    setHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading);
-                });
             } catch (e) {
-                devWarn('failed to start compass heading watch:', e);
+                devWarn('failed to check location permission:', e);
             }
         })();
-
-        return () => {
-            cancelled = true;
-            subscription?.remove();
-        };
     }, []);
 
     const refreshWind = useCallback(async () => {

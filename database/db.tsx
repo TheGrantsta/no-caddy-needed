@@ -344,9 +344,7 @@ export const initialize = async () => {
     // If a round has no putting stats (putts = 0), it was played in score-only mode.
     syncDb.execSync(`
         UPDATE Rounds SET IsScoreOnly = 1
-        WHERE IsCompleted = 1 AND Id NOT IN (
-            SELECT DISTINCT RoundId FROM PuttingStats
-        )
+        WHERE IsCompleted = 1 AND Id NOT IN (SELECT DISTINCT RoundId FROM PuttingStats) AND Id NOT IN (SELECT DISTINCT RoundId FROM HoleDeadlySins)
     `);
 
     syncDb.execSync('DROP TABLE IF EXISTS DeadlySinsRounds;');

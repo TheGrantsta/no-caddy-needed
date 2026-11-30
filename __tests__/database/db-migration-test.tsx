@@ -890,6 +890,15 @@ describe('Rounds IsScoreOnly post-migration inference', () => {
         );
     });
 
+    it('does not infer score-only for a round that recorded a deadly sin, even with no putting stats', async () => {
+        await initialize();
+
+        const updateCall = mockExecSync.mock.calls.find(
+            (call: string[]) => call[0].includes('UPDATE Rounds SET IsScoreOnly = 1')
+        );
+        expect(updateCall?.[0]).toContain('SELECT DISTINCT RoundId FROM HoleDeadlySins');
+    });
+
     it('only updates completed rounds without putting stats', async () => {
         await initialize();
 

@@ -808,6 +808,65 @@ describe('Play screen', () => {
                 });
             });
 
+            describe('green in regulation set by hand', () => {
+                beforeEach(() => {
+                    mockStartRound.mockResolvedValue(1);
+                    mockAddRoundPlayers.mockResolvedValue([1]);
+                    mockAddMultiplayerHoleScores.mockResolvedValue(true);
+                });
+
+                afterEach(() => {
+                    (insertPuttingStatsService as jest.Mock).mockReset().mockResolvedValue(true);
+                    (getPuttingStatsService as jest.Mock).mockReset().mockReturnValue(null);
+                });
+
+                it('shouldSaveAManualGreenAsManualWhenNextIsPressed', async () => {
+                    const { getByTestId, getByText } = render(<Play />);
+                    await startFullRound(getByTestId);
+                    fireEvent.press(getByTestId('putts-option-1'));
+                    choosePuttDistance(getByTestId, 'first-putt-value', '20');
+
+                    // Four strokes on a par four with one putt is not a green, so the user turns it on by hand
+                    fireEvent(getByTestId('gir-switch'), 'valueChange', true);
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, true, 1, true);
+                });
+
+                it('shouldKeepAManualGreenWhenMovingBackAndForwardToTheHole', async () => {
+                    // Remember what each hole saves, so moving back to a saved hole reads it back
+                    const savedPutting: Record<number, unknown> = {};
+                    (insertPuttingStatsService as jest.Mock).mockImplementation(
+                        (_round: number, hole: number, first: number, second: number, isLong: boolean, gir: boolean, putts: number, manual: boolean) => {
+                            savedPutting[hole] = {
+                                Id: hole, RoundId: 1, HoleNumber: hole, FirstPuttDistance: first, SecondPuttDistance: second,
+                                SecondPuttIsLong: isLong ? 1 : 0, GreenInRegulation: gir ? 1 : 0, GirManual: manual ? 1 : 0, PuttCount: putts,
+                            };
+                            return Promise.resolve(true);
+                        },
+                    );
+                    (getPuttingStatsService as jest.Mock).mockImplementation((_round: number, hole: number) => savedPutting[hole] ?? null);
+
+                    const { getByTestId, getByText } = render(<Play />);
+                    await startFullRound(getByTestId);
+                    fireEvent.press(getByTestId('putts-option-1'));
+                    choosePuttDistance(getByTestId, 'first-putt-value', '20');
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+
+                    fireEvent.press(getByTestId('putts-option-1'));
+                    choosePuttDistance(getByTestId, 'first-putt-value', '20');
+                    fireEvent(getByTestId('gir-switch'), 'valueChange', true);
+                    await act(async () => { fireEvent.press(getByTestId('previous-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 1')).toBeTruthy());
+                    await act(async () => { fireEvent.press(getByTestId('next-hole-button')); });
+                    await waitFor(() => expect(getByText('Hole 2')).toBeTruthy());
+
+                    expect(getByTestId('gir-switch').props.value).toBe(true);
+                });
+            });
+
             it('shouldNotAdvanceWhenNextPressedWithoutAFirstPutt', async () => {
                 mockStartRound.mockResolvedValue(1);
                 mockAddRoundPlayers.mockResolvedValue([1]);
@@ -840,7 +899,7 @@ describe('Play screen', () => {
 
                 await waitFor(() => {
                     expect(mockAddMultiplayerHoleScores).toHaveBeenCalled();
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, false, 1);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, false, 1, false);
                     expect(mockInsertHoleDeadlySins).toHaveBeenCalled();
                 });
             });
@@ -930,7 +989,7 @@ describe('Play screen', () => {
                 });
 
                 await waitFor(() => {
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 0, 0, false, false, 0);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 0, 0, false, false, 0, false);
                 });
             });
 
@@ -950,7 +1009,7 @@ describe('Play screen', () => {
                 });
 
                 await waitFor(() => {
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, false, 1);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, false, 1, false);
                 });
             });
 
@@ -971,7 +1030,7 @@ describe('Play screen', () => {
                 });
 
                 await waitFor(() => {
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 3, false, true, 2);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 3, false, true, 2, false);
                 });
             });
 
@@ -993,7 +1052,7 @@ describe('Play screen', () => {
                 });
 
                 await waitFor(() => {
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 3, false, false, 2);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 3, false, false, 2, false);
                 });
             });
         });

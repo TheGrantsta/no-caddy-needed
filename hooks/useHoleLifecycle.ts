@@ -8,6 +8,8 @@ export interface PuttingStats {
     secondPutt?: number;
     secondIsLong: boolean;
     greenInRegulation: boolean;
+    // True when the user set the green by hand, so it is not worked out from the score again
+    girManual?: boolean;
     // The putt count chosen on the hole (0, 1, 2 or 3 for 3+)
     putts?: PuttCount;
 }

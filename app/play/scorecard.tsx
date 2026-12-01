@@ -159,6 +159,7 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
                 secondPutt: existingPuttingStats.SecondPuttDistance || undefined,
                 secondIsLong: !!existingPuttingStats.SecondPuttIsLong,
                 greenInRegulation: !!existingPuttingStats.GreenInRegulation,
+                girManual: !!existingPuttingStats.GirManual,
                 putts: (existingPuttingStats.PuttCount ?? undefined) as PuttCount | undefined,
             } : null);
             edit.setHadPriorPuttingStats(!!existingPuttingStats);
@@ -227,6 +228,8 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
     const puttingStatsForSave = () => {
         const stats = edit.puttingStats;
         if (!stats || !multiplayerScorecard) return stats ?? null;
+        // A green the user set by hand is saved as it is
+        if (stats.girManual) return stats;
         const userId = multiplayerScorecard.players.find(p => p.IsUser === 1)?.Id;
         const userHole = edit.editedScores.find(h => h.RoundPlayerId === userId && h.HoleNumber === edit.sinsHoleNumber);
         if (!userHole) return stats;
@@ -428,9 +431,16 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
             secondPutt: stats.secondPutt,
             secondIsLong: stats.secondIsLong,
             greenInRegulation: edit.puttingStats?.greenInRegulation ?? false,
+            girManual: edit.puttingStats?.girManual ?? false,
             putts: value.putts,
         });
         edit.setEditedSins({ ...(edit.editedSins ?? INITIAL_SINS), threePutts: value.putts >= 3 });
+    };
+
+    // The green switch: once the user changes it, the value is kept as set rather than worked out from the score
+    const handleGreenChange = (greenInRegulation: boolean) => {
+        if (!edit.puttingStats) return;
+        edit.setPuttingStats({ ...edit.puttingStats, greenInRegulation, girManual: true });
     };
 
     const handleSinToggle = (key: keyof DeadlySinsValues, value: boolean) => {
@@ -504,6 +514,8 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
                                             par={selectedEditHole.HolePar}
                                             strokes={selectedEditHole.Score}
                                             putting={{
+                                                greenInRegulation: edit.puttingStats?.greenInRegulation ?? false,
+                                                girManual: edit.puttingStats?.girManual ?? false,
                                                 putts: edit.puttingStats?.putts ?? puttCountFor({ firstPutt: edit.puttingStats?.firstPutt, secondPutt: edit.puttingStats?.secondPutt, threePutts: edit.editedSins?.threePutts ?? false }),
                                                 firstPutt: edit.puttingStats?.firstPutt,
                                                 secondPutt: edit.puttingStats?.secondPutt,
@@ -517,6 +529,7 @@ function ScorecardPage({ roundId, width, onEditingChange }: ScorecardPageProps) 
                                             onParChange={handleParChange}
                                             onStrokesChange={handleStrokesStep}
                                             onPuttingChange={handlePuttingEntryChange}
+                                            onGreenChange={handleGreenChange}
                                             onSinChange={handleSinToggle}
                                             showStats={showStats}
                                              renderFollowUp={(key) => {

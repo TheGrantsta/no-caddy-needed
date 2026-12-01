@@ -59,6 +59,7 @@ type PuttingStatsRow = {
     SecondPuttDistance: number;
     SecondPuttIsLong: number;
     GreenInRegulation: number;
+    GirManual: number;
     PuttCount: number | null;
 };
 
@@ -228,7 +229,7 @@ export const initialize = async () => {
         CREATE TABLE IF NOT EXISTS HiddenRecents (Id INTEGER PRIMARY KEY AUTOINCREMENT, Type TEXT NOT NULL, Name TEXT NOT NULL, UNIQUE(Type, Name));
         CREATE TABLE IF NOT EXISTS UiPreferences (Id INTEGER PRIMARY KEY, RoundFilter TEXT NOT NULL DEFAULT 'all');
         CREATE TABLE IF NOT EXISTS HoleNotes (Id INTEGER PRIMARY KEY AUTOINCREMENT, CourseName TEXT NOT NULL, HoleNumber INTEGER NOT NULL, Note TEXT NOT NULL, UNIQUE(CourseName, HoleNumber));
-        CREATE TABLE IF NOT EXISTS PuttingStats (Id INTEGER PRIMARY KEY AUTOINCREMENT, RoundId INTEGER NOT NULL, HoleNumber INTEGER NOT NULL, FirstPuttDistance INTEGER NOT NULL, SecondPuttDistance INTEGER NOT NULL, SecondPuttIsLong INTEGER NOT NULL DEFAULT 0, GreenInRegulation INTEGER NOT NULL DEFAULT 0, FOREIGN KEY (RoundId) REFERENCES Rounds(Id));
+        CREATE TABLE IF NOT EXISTS PuttingStats (Id INTEGER PRIMARY KEY AUTOINCREMENT, RoundId INTEGER NOT NULL, HoleNumber INTEGER NOT NULL, FirstPuttDistance INTEGER NOT NULL, SecondPuttDistance INTEGER NOT NULL, SecondPuttIsLong INTEGER NOT NULL DEFAULT 0, GreenInRegulation INTEGER NOT NULL DEFAULT 0, GirManual INTEGER NOT NULL DEFAULT 0, FOREIGN KEY (RoundId) REFERENCES Rounds(Id));
         CREATE TABLE IF NOT EXISTS HoleSinDetails (Id INTEGER PRIMARY KEY AUTOINCREMENT, RoundId INTEGER NOT NULL, HoleNumber INTEGER NOT NULL, TroubleOffTeeClub TEXT, PenaltyType TEXT, BogeysInside9IronClub TEXT, DoubleChipsReason TEXT, FOREIGN KEY (RoundId) REFERENCES Rounds(Id));
     `);
 
@@ -278,7 +279,7 @@ export const initialize = async () => {
         },
         {
             table: 'PuttingStats',
-            columnsToAdd: ['GreenInRegulation INTEGER NOT NULL DEFAULT 0', 'PuttCount INTEGER'],
+            columnsToAdd: ['GreenInRegulation INTEGER NOT NULL DEFAULT 0', 'PuttCount INTEGER', 'GirManual INTEGER NOT NULL DEFAULT 0'],
             columnsToRemove: ['ThirdPuttDistance', 'ThirdPuttIsLong'],
         },
         {
@@ -351,7 +352,7 @@ export const initialize = async () => {
             WHERE rhs.RoundId = PuttingStats.RoundId AND rhs.HoleNumber = PuttingStats.HoleNumber
               AND rp.IsUser = 1 AND rhs.Score - PuttingStats.PuttCount <= rhs.HolePar - 2
         ) THEN 1 ELSE 0 END
-        WHERE PuttCount IS NOT NULL AND EXISTS (
+        WHERE GirManual = 0 AND PuttCount IS NOT NULL AND EXISTS (
             SELECT 1 FROM RoundHoleScores rhs
             JOIN RoundPlayers rp ON rp.Id = rhs.RoundPlayerId
             WHERE rhs.RoundId = PuttingStats.RoundId AND rhs.HoleNumber = PuttingStats.HoleNumber AND rp.IsUser = 1
@@ -531,8 +532,8 @@ export const getRoundHoleScoresByHole = (roundId: number, holeNumber: number) =>
     );
 };
 
-export const insertPuttingStats = async (roundId: number, holeNumber: number, firstPuttDistance: number, secondPuttDistance: number, secondPuttIsLong: boolean, greenInRegulation: boolean = false, puttCount?: number): Promise<boolean> => {
-    return runStatement('db.insertPuttingStats', 'INSERT OR REPLACE INTO PuttingStats (RoundId, HoleNumber, FirstPuttDistance, SecondPuttDistance, SecondPuttIsLong, GreenInRegulation, PuttCount) VALUES ($RoundId, $HoleNumber, $FirstPuttDistance, $SecondPuttDistance, $SecondPuttIsLong, $GreenInRegulation, $PuttCount);', {
+export const insertPuttingStats = async (roundId: number, holeNumber: number, firstPuttDistance: number, secondPuttDistance: number, secondPuttIsLong: boolean, greenInRegulation: boolean = false, puttCount?: number, girManual: boolean = false): Promise<boolean> => {
+    return runStatement('db.insertPuttingStats', 'INSERT OR REPLACE INTO PuttingStats (RoundId, HoleNumber, FirstPuttDistance, SecondPuttDistance, SecondPuttIsLong, GreenInRegulation, PuttCount, GirManual) VALUES ($RoundId, $HoleNumber, $FirstPuttDistance, $SecondPuttDistance, $SecondPuttIsLong, $GreenInRegulation, $PuttCount, $GirManual);', {
         $RoundId: roundId,
         $HoleNumber: holeNumber,
         $FirstPuttDistance: firstPuttDistance,
@@ -540,6 +541,7 @@ export const insertPuttingStats = async (roundId: number, holeNumber: number, fi
         $SecondPuttIsLong: secondPuttIsLong ? 1 : 0,
         $GreenInRegulation: greenInRegulation ? 1 : 0,
         $PuttCount: puttCount ?? null,
+        $GirManual: girManual ? 1 : 0,
     });
 };
 

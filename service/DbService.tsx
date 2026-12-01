@@ -208,9 +208,9 @@ export const getAllDeadlySinsRoundsService = (roundIds?: Set<number>): DeadlySin
     }));
 };
 
-export const insertPuttingStatsService = async (roundId: number, holeNumber: number, firstPuttDistance: number, secondPuttDistance: number, secondPuttIsLong: boolean, greenInRegulation: boolean = false, puttCount?: number): Promise<boolean> => {
+export const insertPuttingStatsService = async (roundId: number, holeNumber: number, firstPuttDistance: number, secondPuttDistance: number, secondPuttIsLong: boolean, greenInRegulation: boolean = false, puttCount?: number, girManual: boolean = false): Promise<boolean> => {
     // One statement replaces the hole's row, so a failed write cannot leave the hole with nothing saved
-    return insertPuttingStats(roundId, holeNumber, firstPuttDistance, secondPuttDistance, secondPuttIsLong, greenInRegulation, puttCount);
+    return insertPuttingStats(roundId, holeNumber, firstPuttDistance, secondPuttDistance, secondPuttIsLong, greenInRegulation, puttCount, girManual);
 };
 
 export const getPuttingStatsService = (roundId: number, holeNumber: number): PuttingStats | null => {
@@ -226,6 +226,8 @@ export const getPuttingStatsService = (roundId: number, holeNumber: number): Put
         SecondPuttIsLong: row.SecondPuttIsLong,
         PuttCount: row.PuttCount ?? null,
         GreenInRegulation: row.GreenInRegulation === 1,
+        // True when the user set the green by hand, so it is not worked out again
+        GirManual: row.GirManual === 1,
     };
 };
 
@@ -484,6 +486,7 @@ export type PuttingStats = {
     SecondPuttDistance: number;
     SecondPuttIsLong: number;
     GreenInRegulation: boolean;
+    GirManual: boolean;
     // The putt count stored on the hole; null on holes saved before it was stored
     PuttCount: number | null;
 };

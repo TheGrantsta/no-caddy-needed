@@ -47,8 +47,17 @@ describe('getPuttingStatsService', () => {
             SecondPuttDistance: 8,
             SecondPuttIsLong: 0,
             GreenInRegulation: false,
+            GirManual: false,
             PuttCount: null,
         });
+    });
+
+    it('shouldMapGirManualTrueWhenStoredAsOne', () => {
+        mockGetPuttingStats.mockReturnValue([
+            { Id: 5, RoundId: 1, HoleNumber: 2, FirstPuttDistance: 12, SecondPuttDistance: 0, SecondPuttIsLong: 0, GreenInRegulation: 0, GirManual: 1 },
+        ]);
+
+        expect(getPuttingStatsService(1, 2)?.GirManual).toBe(true);
     });
 
     it('shouldMapGreenInRegulationTrueWhenStoredAsOne', () => {
@@ -99,7 +108,7 @@ describe('insertPuttingStatsService', () => {
         await insertPuttingStatsService(1, 5, 25, 8, false, true, 2);
 
         expect(mockDeletePuttingStatsByHole).not.toHaveBeenCalled();
-        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 5, 25, 8, false, true, 2);
+        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 5, 25, 8, false, true, 2, false);
     });
 
     it('inserts putting stats with third putt data', async () => {
@@ -108,7 +117,7 @@ describe('insertPuttingStatsService', () => {
 
         await insertPuttingStatsService(1, 6, 35, 12, true, false, 2);
 
-        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 6, 35, 12, true, false, 2);
+        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 6, 35, 12, true, false, 2, false);
     });
 
     it('returns false if insert fails', async () => {
@@ -132,12 +141,12 @@ describe('insertPuttingStatsService green in regulation', () => {
     it('shouldForwardGreenInRegulationTrueToInsert', async () => {
         await insertPuttingStatsService(1, 9, 15, 0, false, true, 2);
 
-        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 9, 15, 0, false, true, 2);
+        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 9, 15, 0, false, true, 2, false);
     });
 
     it('shouldDefaultGreenInRegulationToFalseWhenOmitted', async () => {
         await insertPuttingStatsService(1, 9, 15, 0, false, true, 2);
 
-        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 9, 15, 0, false, true, 2);
+        expect(mockInsertPuttingStats).toHaveBeenCalledWith(1, 9, 15, 0, false, true, 2, false);
     });
 });

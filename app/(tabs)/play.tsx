@@ -73,7 +73,7 @@ type HoleDraft = {
     holeData: HoleScoresData;
     note: string;
     sins: DeadlySinsValues;
-    putting: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; putts?: PuttCount } | null;
+    putting: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; girManual?: boolean; putts?: PuttCount } | null;
     offTee?: string;
     penalty?: string;
     bogeys?: string;
@@ -407,6 +407,7 @@ export default function Play() {
             secondPutt: saved.SecondPuttDistance,
             secondIsLong: saved.SecondPuttIsLong === 1,
             greenInRegulation: saved.GreenInRegulation,
+            girManual: saved.GirManual,
             putts: (saved.PuttCount ?? undefined) as PuttCount | undefined,
         } : null);
         const details = roundId ? getHoleSinDetailsService(roundId, holeNumber) : null;
@@ -443,7 +444,7 @@ export default function Play() {
             if (puttingStats && puttingStats.firstPutt !== undefined) {
                 // The count chosen on the hole is stored; without one, it is worked out from the distances and the sin
                 const putts = puttingStats.putts ?? puttCountFor({ firstPutt: puttingStats.firstPutt, secondPutt: puttingStats.secondPutt, threePutts: deadlySinsValues.threePutts });
-                await insertPuttingStatsService(activeRoundId!, holeNumber, puttingStats.firstPutt, puttingStats.secondPutt ?? 0, puttingStats.secondIsLong, puttingStats.greenInRegulation, putts);
+                await insertPuttingStatsService(activeRoundId!, holeNumber, puttingStats.firstPutt, puttingStats.secondPutt ?? 0, puttingStats.secondIsLong, puttingStats.greenInRegulation, putts, puttingStats.girManual ?? false);
             }
         }
         return true;
@@ -582,12 +583,13 @@ export default function Play() {
             secondPutt: prev?.secondPutt,
             secondIsLong: prev?.secondIsLong ?? false,
             greenInRegulation: prev?.greenInRegulation ?? false,
+            girManual: prev?.girManual ?? false,
             putts: count,
         }));
     }, [deadlySinsValues, handleDeadlySinsValuesChange, setPuttingStats]);
 
-    const handlePuttingStatsChange = useCallback((firstPutt: number | undefined, secondPutt: number | undefined, secondIsLong: boolean, greenInRegulation: boolean) => {
-        setPuttingStats(prev => ({ ...prev, firstPutt, secondPutt, secondIsLong, greenInRegulation }));
+    const handlePuttingStatsChange = useCallback((firstPutt: number | undefined, secondPutt: number | undefined, secondIsLong: boolean, greenInRegulation: boolean, girManual: boolean) => {
+        setPuttingStats(prev => ({ ...prev, firstPutt, secondPutt, secondIsLong, greenInRegulation, girManual }));
         if (firstPutt !== undefined) setPuttingFirstPuttError(false);
         if (secondPutt !== undefined) setPuttingSecondPuttRequiredError(false);
     }, [setPuttingStats, setPuttingFirstPuttError, setPuttingSecondPuttRequiredError]);

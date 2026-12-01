@@ -327,6 +327,16 @@ describe('Settings table column migration', () => {
         expect(mockExecSync).toHaveBeenCalledWith('ALTER TABLE Settings DROP COLUMN PreShotRoutineText');
     });
 
+    it('adds the GirManual column to PuttingStats when it is missing', async () => {
+        mockGetAllSync.mockReturnValue([]);
+
+        await initialize();
+
+        expect(mockExecSync).toHaveBeenCalledWith(
+            'ALTER TABLE PuttingStats ADD COLUMN GirManual INTEGER NOT NULL DEFAULT 0'
+        );
+    });
+
     it('adds the Upgraded column to PracticeReminders when it is missing', async () => {
         mockGetAllSync.mockReturnValue([]);
 
@@ -415,8 +425,8 @@ describe('Settings table column migration', () => {
         // The score comes from the signed-in player's row for that hole, against par minus two
         expect(greenBackfill).toMatch(/rp\.IsUser = 1/);
         expect(greenBackfill).toMatch(/rhs\.Score - PuttingStats\.PuttCount <= rhs\.HolePar - 2/);
-        // Only rows with a putt count and a score are rewritten; the rest keep what they have
-        expect(greenBackfill).toMatch(/WHERE PuttCount IS NOT NULL AND EXISTS/);
+        // Only rows with a putt count and a score are rewritten, and a green the user set by hand is never recalculated
+        expect(greenBackfill).toMatch(/WHERE GirManual = 0 AND PuttCount IS NOT NULL AND EXISTS/);
     });
 
     it('backfills the putt count for holes saved before it was stored, and only those', async () => {

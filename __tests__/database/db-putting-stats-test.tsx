@@ -133,6 +133,20 @@ describe('PuttingStats database', () => {
             expect(sql).toMatch(/INSERT OR REPLACE INTO PuttingStats/);
         });
 
+        it('shouldPersistGirManualAsOneWhenTheUserSetTheGreen', async () => {
+            await insertPuttingStats(1, 3, 20, 0, false, true, 2, true);
+
+            const bindings = mockExecuteAsync.mock.calls[0][0];
+            expect(bindings.$GirManual).toBe(1);
+        });
+
+        it('shouldPersistGirManualAsZeroWhenTheGreenWasWorkedOut', async () => {
+            await insertPuttingStats(1, 3, 20, 0, false, true, 2);
+
+            const bindings = mockExecuteAsync.mock.calls[0][0];
+            expect(bindings.$GirManual).toBe(0);
+        });
+
         it('shouldIncludePuttCountColumnInInsertStatement', async () => {
             await insertPuttingStats(1, 3, 20, 0, false, undefined, undefined, false, 1);
 

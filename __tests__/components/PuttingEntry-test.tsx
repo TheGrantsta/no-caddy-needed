@@ -229,4 +229,40 @@ describe('PuttingEntry', () => {
             expect(queryByTestId('putts-required-error')).toBeNull();
         });
     });
+
+    describe('green in regulation switch', () => {
+        it('showsTheGreenSwitchWithItsValueOnceAPuttCountIsChosen', () => {
+            const { getByTestId } = render(<PuttingEntry {...baseProps} putts={2} firstPutt={20} secondPutt={3} greenInRegulation={true} onGreenChange={jest.fn()} />);
+
+            expect(getByTestId('gir-switch').props.value).toBe(true);
+        });
+
+        it('showsTheGreenSwitchBelowTheShortAndLongControl', () => {
+            const { toJSON } = render(<PuttingEntry {...baseProps} putts={2} firstPutt={20} secondPutt={3} greenInRegulation={true} onGreenChange={jest.fn()} />);
+            const tree = JSON.stringify(toJSON());
+
+            expect(tree.indexOf('gir-switch')).toBeGreaterThan(tree.indexOf('finished-long'));
+        });
+
+        it('hidesTheGreenSwitchBeforeAPuttCountIsChosen', () => {
+            const { queryByTestId } = render(<PuttingEntry {...baseProps} greenInRegulation={true} onGreenChange={jest.fn()} />);
+
+            expect(queryByTestId('gir-switch')).toBeNull();
+        });
+
+        it('hidesTheGreenSwitchForAChipIn', () => {
+            const { queryByTestId } = render(<PuttingEntry {...baseProps} putts={0} greenInRegulation={false} onGreenChange={jest.fn()} />);
+
+            expect(queryByTestId('gir-switch')).toBeNull();
+        });
+
+        it('reportsTheNewValueWhenTheSwitchIsFlipped', () => {
+            const onGreenChange = jest.fn();
+            const { getByTestId } = render(<PuttingEntry {...baseProps} putts={2} firstPutt={20} secondPutt={3} greenInRegulation={true} onGreenChange={onGreenChange} />);
+
+            fireEvent(getByTestId('gir-switch'), 'valueChange', false);
+
+            expect(onGreenChange).toHaveBeenCalledWith(false);
+        });
+    });
 });

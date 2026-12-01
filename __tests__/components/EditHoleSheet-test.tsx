@@ -188,4 +188,28 @@ describe('EditHoleSheet', () => {
             expect(getByText('Strokes')).toBeTruthy();
         });
     });
+
+    describe('green in regulation', () => {
+        it('showsTheGreenWorkedOutFromTheStrokesAndParWhenItWasNotSetByHand', () => {
+            // Four strokes on a par four with two putts is a green
+            const { getByTestId } = renderSheet({ putting: { putts: 2, firstPutt: 18, secondPutt: 2, secondIsLong: false, greenInRegulation: false, girManual: false } });
+
+            expect(getByTestId('gir-switch').props.value).toBe(true);
+        });
+
+        it('showsTheGreenTheUserSetWhenItWasSetByHand', () => {
+            const { getByTestId } = renderSheet({ putting: { putts: 2, firstPutt: 18, secondPutt: 2, secondIsLong: false, greenInRegulation: false, girManual: true } });
+
+            expect(getByTestId('gir-switch').props.value).toBe(false);
+        });
+
+        it('reportsAFlipOfTheGreenSwitch', () => {
+            const onGreenChange = jest.fn();
+            const { getByTestId } = renderSheet({ onGreenChange, putting: { putts: 2, firstPutt: 18, secondPutt: 2, secondIsLong: false, greenInRegulation: true, girManual: false } });
+
+            fireEvent(getByTestId('gir-switch'), 'valueChange', false);
+
+            expect(onGreenChange).toHaveBeenCalledWith(false);
+        });
+    });
 });

@@ -48,7 +48,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('putts-option-2'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, false, false);
         });
 
         it('shouldEmitAChipInAsZeroFirstAndSecondPutt', () => {
@@ -57,7 +57,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('putts-option-0'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(0, 0, false, false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(0, 0, false, false, false);
         });
 
         it('shouldEmitOnePuttWithZeroSecondPutt', () => {
@@ -66,7 +66,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('putts-option-1'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(10, 0, false, false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(10, 0, false, false, false);
         });
 
         it('shouldReportThreePuttsSoTheThreePuttSinCanBeSet', () => {
@@ -96,7 +96,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('putts-option-2'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, true);
+            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, true, false);
         });
 
         it('shouldBeFalseWhenTheScoreIsOverParWithTwoPutts', () => {
@@ -105,7 +105,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('putts-option-2'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, false, false);
         });
 
         it('shouldUpdateWhenTheScoreIsEnteredAfterThePutts', () => {
@@ -116,7 +116,7 @@ describe('PuttingStatsInput', () => {
 
             rerender(<PuttingStatsInput {...baseProps} userScore={4} onStatsChange={onStatsChange} />);
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, true);
+            expect(onStatsChange).toHaveBeenLastCalledWith(10, 3, false, true, false);
         });
 
         it('shouldNeverBeTrueForAChipIn', () => {
@@ -125,7 +125,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('putts-option-0'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(0, 0, false, false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(0, 0, false, false, false);
         });
 
         it('shouldHaveNoGreenInRegulationSwitch', () => {
@@ -167,7 +167,7 @@ describe('PuttingStatsInput', () => {
 
             fireEvent.press(getByTestId('finished-long'));
 
-            expect(onStatsChange).toHaveBeenLastCalledWith(10, 12, true, false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(10, 12, true, false, false);
         });
     });
 
@@ -206,6 +206,44 @@ describe('PuttingStatsInput', () => {
             const { getByTestId } = render(<PuttingStatsInput {...baseProps} showFirstPuttError />);
 
             expect(getByTestId('putts-required-error')).toBeTruthy();
+        });
+    });
+
+    describe('green in regulation switch', () => {
+        it('setsTheGreenFromTheScoreOnceAPuttCountIsChosen', () => {
+            const { getByTestId } = render(<PuttingStatsInput {...baseProps} userScore={4} holePar={4} />);
+            fireEvent.press(getByTestId('putts-option-2'));
+
+            expect(getByTestId('gir-switch').props.value).toBe(true);
+        });
+
+        it('reportsAManualChoiceAsManualWhenTheSwitchIsFlipped', () => {
+            const onStatsChange = jest.fn();
+            const { getByTestId } = render(<PuttingStatsInput {...baseProps} onStatsChange={onStatsChange} userScore={4} holePar={4} />);
+            fireEvent.press(getByTestId('putts-option-2'));
+
+            fireEvent(getByTestId('gir-switch'), 'valueChange', false);
+
+            expect(getByTestId('gir-switch').props.value).toBe(false);
+            expect(onStatsChange).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), expect.anything(), false, true);
+        });
+
+        it('keepsAManualChoiceWhenTheScoreChanges', () => {
+            const { getByTestId, rerender } = render(<PuttingStatsInput {...baseProps} userScore={4} holePar={4} />);
+            fireEvent.press(getByTestId('putts-option-2'));
+            fireEvent(getByTestId('gir-switch'), 'valueChange', false);
+
+            rerender(<PuttingStatsInput {...baseProps} userScore={3} holePar={4} />);
+
+            expect(getByTestId('gir-switch').props.value).toBe(false);
+        });
+
+        it('startsFromASavedManualChoiceRatherThanTheScore', () => {
+            const { getByTestId } = render(
+                <PuttingStatsInput {...baseProps} userScore={4} holePar={4} initialPutts={2} initialGreen={false} initialGirManual={true} />,
+            );
+
+            expect(getByTestId('gir-switch').props.value).toBe(false);
         });
     });
 });

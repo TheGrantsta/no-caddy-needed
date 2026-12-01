@@ -1766,7 +1766,7 @@ describe('Scorecard screen', () => {
                 fireEvent.press(getByTestId('edit-hole-save-button'));
 
                 await waitFor(() => {
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, false, 1);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 0, false, false, 1, false);
                 });
             });
 
@@ -1782,7 +1782,7 @@ describe('Scorecard screen', () => {
                 fireEvent.press(getByTestId('edit-hole-save-button'));
 
                 await waitFor(() => {
-                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 5, false, true, 2);
+                    expect(insertPuttingStatsService).toHaveBeenCalledWith(1, 1, 20, 5, false, true, 2, false);
                 });
             });
         });
@@ -1883,6 +1883,44 @@ describe('Scorecard screen', () => {
     });
 });
 
+describe('Scorecard edit: green in regulation', () => {
+    afterEach(() => {
+        mockGetHoleDeadlySinsService.mockReturnValue(undefined);
+        mockGetPuttingStats.mockReturnValue(null);
+    });
+
+    it('shouldSaveAGreenTheUserSetOnTheHoleAsManual', async () => {
+        mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);
+        mockUpdateScorecard.mockResolvedValue(true);
+
+        const { getByTestId } = render(<ScorecardScreen />);
+        fireEvent.press(getByTestId('edit-scorecard-button'));
+        fireEvent.press(getByTestId('edit-round-hole-1'));
+        fireEvent.press(getByTestId('putts-option-2'));
+        fireEvent(getByTestId('gir-switch'), 'valueChange', true);
+        fireEvent.press(getByTestId('edit-hole-save-button'));
+
+        await waitFor(() => {
+            expect(_mockInsertPuttingStats).toHaveBeenCalledWith(1, 1, expect.any(Number), expect.any(Number), false, true, 2, true);
+        });
+    });
+
+    it('shouldWorkOutTheGreenFromTheScoreWhenTheUserDidNotSetIt', async () => {
+        mockGetMultiplayerScorecard.mockReturnValue(multiplayerData);
+        mockUpdateScorecard.mockResolvedValue(true);
+
+        const { getByTestId } = render(<ScorecardScreen />);
+        fireEvent.press(getByTestId('edit-scorecard-button'));
+        fireEvent.press(getByTestId('edit-round-hole-1'));
+        fireEvent.press(getByTestId('putts-option-2'));
+        fireEvent.press(getByTestId('edit-hole-save-button'));
+
+        await waitFor(() => {
+            expect(_mockInsertPuttingStats).toHaveBeenCalledWith(1, 1, expect.any(Number), expect.any(Number), false, expect.any(Boolean), 2, false);
+        });
+    });
+});
+
 describe('Scorecard edit: chip-in', () => {
     afterEach(() => {
         mockGetHoleDeadlySinsService.mockReturnValue(undefined);
@@ -1900,7 +1938,7 @@ describe('Scorecard edit: chip-in', () => {
         fireEvent.press(getByTestId('edit-hole-save-button'));
 
         await waitFor(() => {
-            expect(_mockInsertPuttingStats).toHaveBeenCalledWith(1, 1, 0, 0, false, false, 0);
+            expect(_mockInsertPuttingStats).toHaveBeenCalledWith(1, 1, 0, 0, false, false, 0, false);
         });
     });
 

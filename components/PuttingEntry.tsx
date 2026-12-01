@@ -4,6 +4,7 @@ import { useStyles } from '@/hooks/useStyles';
 import { useThemeColours } from '@/context/ThemeContext';
 import fontSizes from '@/assets/font-sizes';
 import PuttWheel from './PuttWheel';
+import AppSwitch from './AppSwitch';
 import { DEFAULT_FIRST_PUTT_FEET, DEFAULT_SECOND_PUTT_FEET, PuttCount } from '../utils/puttingEntry';
 
 const MAX_DISTANCE_FEET = 100;
@@ -25,6 +26,9 @@ type Props = {
     secondPuttError?: boolean;
     // Shown when the user has not yet chosen how many putts
     showRequiredError?: boolean;
+    // Whether the hole counts as a green in regulation, and how the user changes it. The switch shows once a putt is taken.
+    greenInRegulation?: boolean;
+    onGreenChange?: (greenInRegulation: boolean) => void;
 };
 
 const COUNT_OPTIONS: { count: PuttCount; label: string }[] = [
@@ -36,7 +40,7 @@ const COUNT_OPTIONS: { count: PuttCount; label: string }[] = [
 
 // The putting section of a hole: how many putts, then the distances that apply to that count.
 // Only one distance wheel is open at a time; tapping a value again closes it.
-export default function PuttingEntry({ putts, firstPutt, secondPutt, secondIsLong, onChange, secondPuttError = false, showRequiredError = false }: Props) {
+export default function PuttingEntry({ putts, firstPutt, secondPutt, secondIsLong, onChange, secondPuttError = false, showRequiredError = false, greenInRegulation, onGreenChange }: Props) {
     const styles = useStyles();
     const colours = useThemeColours();
     const s = styles.holeScreen;
@@ -178,6 +182,18 @@ export default function PuttingEntry({ putts, firstPutt, secondPutt, secondIsLon
                     </View>
                     {secondPuttError && errorText('Short second putt must be shorter than first putt', 'second-putt-error')}
                 </>
+            )}
+
+            {greenInRegulation !== undefined && putts !== undefined && putts >= 1 && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12 }}>
+                    <Text style={{ color: colours.black, fontSize: fontSizes.normal }}>Green in regulation</Text>
+                    <AppSwitch
+                        testID="gir-switch"
+                        value={greenInRegulation}
+                        onValueChange={value => onGreenChange?.(value)}
+                        thumbColor={colours.white}
+                    />
+                </View>
             )}
         </View>
     );

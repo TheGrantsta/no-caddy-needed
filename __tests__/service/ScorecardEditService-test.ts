@@ -217,7 +217,18 @@ describe('ScorecardEditService', () => {
                 }),
             });
 
-            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 3, true, true, 2);
+            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 3, true, true, 2, false);
+        });
+
+        it('shouldKeepAGreenTheUserSetByHandAsManual', async () => {
+            await save({
+                hole: holeEdit({
+                    holeNumber: 3,
+                    puttingStats: { firstPutt: 20, secondPutt: 3, secondIsLong: true, greenInRegulation: false, girManual: true, putts: 2 },
+                }),
+            });
+
+            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 3, true, false, 2, true);
         });
 
         it('shouldStoreAMissingSecondPuttAsZeroMeaningNoSecondPutt', async () => {
@@ -228,7 +239,7 @@ describe('ScorecardEditService', () => {
                 }),
             });
 
-            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 0, false, false, 1);
+            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 0, false, false, 1, false);
         });
 
         it('shouldStoreTheChosenPuttCountWithTheHole', async () => {
@@ -239,7 +250,7 @@ describe('ScorecardEditService', () => {
                 }),
             });
 
-            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 0, false, false, 1);
+            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 0, false, false, 1, false);
         });
 
         it('shouldStoreThreePuttsAsTheChosenCountEvenWhenTheSecondPuttIsZero', async () => {
@@ -250,7 +261,7 @@ describe('ScorecardEditService', () => {
                 }),
             });
 
-            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 0, false, false, 3);
+            expect(mockInsertPutting).toHaveBeenCalledWith(7, 3, 20, 0, false, false, 3, false);
         });
 
 

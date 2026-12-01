@@ -24,7 +24,7 @@ type HoleEditInput = {
     sins: DeadlySinsValues | null;
     sinDetails: SinDetailsInput;
     hadPriorSinDetails: boolean;
-    puttingStats: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; putts?: PuttCount } | null;
+    puttingStats: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; girManual?: boolean; putts?: PuttCount } | null;
 };
 
 type ScorecardSaveResult = 'saved' | 'missing-first-putt' | 'failed';
@@ -93,7 +93,7 @@ export const saveScorecardEditsService = async (input: {
         const stats = hole.puttingStats;
         // The count chosen on the hole is stored; without one, it is worked out from the distances and the sin
         const putts = stats.putts ?? puttCountFor({ firstPutt: stats.firstPutt, secondPutt: stats.secondPutt, threePutts: hole.sins?.threePutts ?? false });
-        const puttingSaved = await insertPuttingStatsService(roundId, holeNumber, stats.firstPutt ?? 0, stats.secondPutt ?? 0, stats.secondIsLong, stats.greenInRegulation, putts);
+        const puttingSaved = await insertPuttingStatsService(roundId, holeNumber, stats.firstPutt ?? 0, stats.secondPutt ?? 0, stats.secondIsLong, stats.greenInRegulation, putts, stats.girManual ?? false);
         if (!puttingSaved) return 'failed';
     }
 

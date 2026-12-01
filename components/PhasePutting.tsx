@@ -8,12 +8,12 @@ interface Props {
     holePar: number;
     userScore?: number;
     deadlySinsValues: DeadlySinsValues;
-    puttingStats: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; putts?: PuttCount } | null;
+    puttingStats: { firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation: boolean; girManual?: boolean; putts?: PuttCount } | null;
     puttingFirstPuttError: boolean;
     puttingSecondPuttError: boolean;
     puttingSecondPuttRequiredError: boolean;
     showPuttingInfo: boolean;
-    onStatsChange: (firstPutt: number | undefined, secondPutt: number | undefined, secondIsLong: boolean, greenInRegulation: boolean) => void;
+    onStatsChange: (firstPutt: number | undefined, secondPutt: number | undefined, secondIsLong: boolean, greenInRegulation: boolean, girManual: boolean) => void;
     onPuttCountChange: (count: PuttCount) => void;
     onErrorChange: (hasError: boolean) => void;
     onShowInfo: (show: boolean) => void;
@@ -41,6 +41,8 @@ function PhasePutting({
                 initialSecondPutt={puttingStats?.secondPutt}
                 initialSecondIsLong={puttingStats?.secondIsLong ?? false}
                 initialPutts={puttingStats?.putts}
+                initialGreen={puttingStats?.greenInRegulation}
+                initialGirManual={puttingStats?.girManual}
                 showFirstPuttError={puttingFirstPuttError}
                 onSecondPuttErrorChange={onErrorChange}
             />

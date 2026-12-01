@@ -5,7 +5,7 @@ import { useStyles } from '@/hooks/useStyles';
 import { useThemeColours } from '@/context/ThemeContext';
 import PuttingEntry, { PuttingEntryValue } from './PuttingEntry';
 import AppSwitch from './AppSwitch';
-import { PuttCount } from '../utils/puttingEntry';
+import { PuttCount, greenInRegulation } from '../utils/puttingEntry';
 
 type Sins = {
     troubleOffTee: boolean;
@@ -19,7 +19,7 @@ type Props = {
     holeNumber: number;
     par: number;
     strokes: number;
-    putting: { putts?: PuttCount; firstPutt?: number; secondPutt?: number; secondIsLong: boolean };
+    putting: { putts?: PuttCount; firstPutt?: number; secondPutt?: number; secondIsLong: boolean; greenInRegulation?: boolean; girManual?: boolean };
     sins: Sins & Record<string, boolean>;
     onBack: () => void;
     // Saves this hole only; the round sheet is not involved
@@ -27,6 +27,8 @@ type Props = {
     onParChange: (par: number) => void;
     onStrokesChange: (delta: number) => void;
     onPuttingChange: (value: PuttingEntryValue) => void;
+    // The user turned the green switch on or off for this hole
+    onGreenChange?: (greenInRegulation: boolean) => void;
     onSinChange: (key: keyof Sins, value: boolean) => void;
     // Score-only rounds record just the strokes, so putting and sins are hidden
     showStats?: boolean;
@@ -53,6 +55,7 @@ export default function EditHoleSheet({
     par,
     strokes,
     putting,
+    onGreenChange,
     sins,
     onBack,
     onSave,
@@ -145,6 +148,9 @@ export default function EditHoleSheet({
                         secondPutt={putting.secondPutt}
                         secondIsLong={putting.secondIsLong}
                         onChange={onPuttingChange}
+                        // Worked out from the strokes and par unless the user set the green by hand
+                        greenInRegulation={putting.girManual ? !!putting.greenInRegulation : greenInRegulation({ putts: putting.putts, score: strokes, par })}
+                        onGreenChange={onGreenChange}
                     />
                 </View>
 

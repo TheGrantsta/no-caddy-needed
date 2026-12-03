@@ -34,8 +34,14 @@ All code contributions must follow Test-Driven Development practices.
    - Every new feature or behavior must begin with a failing test.
    - No production code may be written unless a failing test exists that requires it.
 
-2. **Red → Green → Refactor cycle**
+2. **Red (with a prediction) → Green → Refactor cycle**
    - Red: Write a test that fails for the desired behavior.
+     - Before running it, state a prediction of exactly how it will fail, in the message, naming the cause
+       (for example: "fails because `getRate()` returns null", "fails with TypeError: x is not a function",
+       "fails with Received 0, Expected 3").
+     - Run it and compare the actual failure with the prediction. If it matches, continue.
+     - If the failure differs from the prediction, or the test passes, stop. Work out why before writing any
+       production code. The test, the setup or the understanding of the code is wrong.
    - Green: Implement the minimum code necessary to pass the test.
    - Refactor: Improve code structure without changing behavior, ensuring all tests still pass.
 
@@ -67,12 +73,13 @@ All code contributions must follow Test-Driven Development practices.
 ### Example Workflow
 
 1. Write failing test for new requirement.
-2. Run tests → confirm failure.
-3. Implement minimal code to pass.
-4. Run tests → confirm success.
-5. Refactor.
-6. Run tests again.
-7. Commit.
+2. State the predicted failure (and its cause).
+3. Run tests → confirm the actual failure matches the prediction.
+4. Implement minimal code to pass.
+5. Run tests → confirm success.
+6. Refactor.
+7. Run tests again.
+8. Commit.
 
 ### Epic implementation rules
 
@@ -100,6 +107,7 @@ Epic: name of epic
 A task is complete only when:
 - All tests pass.
 - New functionality is fully tested.
+- Every new test's failure was predicted before it was run, and the actual failure matched the prediction.
 - No untested production code exists.
 
 ## Architecture
